@@ -22,8 +22,13 @@
     background: #FFF6EC;
     color: #3D2C2E;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    touch-action: manipulation;
+    touch-action: none;
+    overscroll-behavior: none;
     -webkit-touch-callout: none;
+  }
+
+  button {
+    touch-action: manipulation;
   }
 
   .app {
@@ -265,18 +270,71 @@
     min-height: 0;
     width: 100%;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    padding-top: 6px;
     overflow: hidden;
     padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   }
 
   #gameCanvas {
     display: block;
+    flex-shrink: 0;
     touch-action: none;
-    background: #FFF9F0;
+    background: #FFFBF5;
     border-radius: 12px;
     box-shadow: 0 4px 16px rgba(138, 75, 22, 0.12);
+  }
+
+  .thumb-hint {
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(235, 212, 188, 0.45);
+    color: #7A5C4D;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* 全屏浮动摇杆（房间外空白区同样可见） */
+  .touch-stick {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 56px;
+    height: 56px;
+    margin-left: -28px;
+    margin-top: -28px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(30, 58, 138, 0.48);
+    background: rgba(255, 255, 255, 0.36);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+    pointer-events: none;
+    display: none;
+    z-index: 25;
+  }
+
+  .touch-stick.show {
+    display: block;
+  }
+
+  .touch-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    margin-top: -12px;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.72);
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
   }
 
   /* 遮罩与弹层 */
@@ -500,6 +558,100 @@
     background: #FFE2C2;
   }
 
+  /* 对局记录与复制控件 */
+  .end-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .end-actions .btn-secondary {
+    flex: 1;
+    padding: 9px 10px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .end-copy-btn {
+    background: #FFF0DB;
+    border-color: #E2A96B;
+    color: #8A4B16;
+  }
+
+  .copy-feedback {
+    display: none;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .copy-feedback.show {
+    display: block;
+  }
+
+  .copy-feedback.ok {
+    background: #DCFCE7;
+    border: 1px solid #86EFAC;
+    color: #166534;
+  }
+
+  .copy-feedback.fail {
+    background: #FEF3C7;
+    border: 1px solid #FCD34D;
+    color: #92400E;
+  }
+
+  .log-card {
+    max-width: 360px;
+  }
+
+  #logOverlay {
+    z-index: 40;
+  }
+
+  .log-meta {
+    font-size: 11px;
+    font-weight: 700;
+    color: #8A4B16;
+    margin-bottom: 8px;
+  }
+
+  .log-textarea {
+    width: 100%;
+    height: 240px;
+    padding: 8px;
+    border: 2px solid #E5CEB6;
+    border-radius: 10px;
+    background: #FFF9F2;
+    color: #3D2C2E;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    resize: none;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+    touch-action: pan-y;
+    margin-bottom: 10px;
+  }
+
+  .log-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .log-actions .btn-secondary {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12px;
+    text-align: center;
+  }
+
   /* 小屏 320x568 紧凑适配 */
   @media (max-width: 340px), (max-height: 600px) {
     .hud {
@@ -512,30 +664,42 @@
       font-size: 10px;
     }
     .weight-badge {
-      margin-left: 4px;
-      padding: 2px 5px;
+      margin-left: 3px;
+      padding: 2px 4px;
       font-size: 10px;
     }
     .belly-wrap {
-      margin-left: 4px;
-      margin-right: 4px;
+      margin-left: 3px;
+      margin-right: 3px;
     }
     .belly-bar {
       height: 18px;
     }
     .belly-text {
-      font-size: 10px;
+      font-size: 9.5px;
     }
     .icon-btn {
-      width: 24px;
-      height: 24px;
-      font-size: 12px;
+      width: 23px;
+      height: 23px;
+      font-size: 11px;
+    }
+    .icon-btn + .icon-btn {
+      margin-left: 3px;
+    }
+    .log-textarea {
+      height: 190px;
+      font-size: 10px;
     }
     .recipe-slot {
       padding: 1px 5px;
       font-size: 10px;
     }
     .recipe-name {
+      font-size: 10px;
+    }
+    .thumb-hint {
+      margin-top: 4px;
+      padding: 2px 9px;
       font-size: 10px;
     }
     .card {
@@ -579,12 +743,13 @@
       </div>
       <div class="hud-btns">
         <button class="icon-btn" id="btnSound" type="button" title="开关音效">声</button>
+        <button class="icon-btn" id="btnLog" type="button" title="对局记录">记</button>
         <button class="icon-btn" id="btnLab" type="button" title="试玩面板">调</button>
       </div>
     </div>
     <div class="hud-row">
       <div class="recipe-strip" id="recipeStrip">
-        <span class="recipe-name">按住拖动边走边吸 · 松手就喷</span>
+        <span class="recipe-name">全屏按住拖动走位吸怪 · 松手自动对准喷</span>
       </div>
       <div class="items-strip" id="itemsStrip"></div>
     </div>
@@ -592,19 +757,24 @@
 
   <div class="stage-wrap" id="stageWrap">
     <canvas id="gameCanvas"></canvas>
+    <div class="thumb-hint" id="thumbHint">下方空白也能按住拖动 · 身边一圈自动吸 · 松手自动对准喷</div>
+  </div>
+
+  <div class="touch-stick" id="touchStick" aria-hidden="true">
+    <div class="touch-knob" id="touchKnob"></div>
   </div>
 
   <!-- 开始界面 -->
   <div class="overlay show" id="startOverlay">
     <div class="card">
       <div class="card-title">吸喷肉鸽 · 色块试玩</div>
-      <div class="card-sub">色块小机甲 · 只看重量 · 先吞定形状，后吞定效果</div>
+      <div class="card-sub">白蓝小机甲 · 只看重量 · 先吞定形状，后吞定效果</div>
       <div class="tips-box">
-        <div>1. <b>按住拖动</b>：边走边吸；<b>松手</b>：朝当前方向喷出！</div>
-        <div>2. <b>只看重量</b>：怪、场景、BOSS 被打就掉重量变轻，碎块继续吸。</div>
-        <div>3. <b>36 种喷法</b>：先吞定形状、后吞定效果（例：辣椒/齿轮配灼烧分裂打单体强，水母/冰块配闪电毒潭清群怪强）。</div>
-        <div>4. <b>挨打掉件</b>：肚里有货挨打先掉肚里东西，不掉体重；<b>空肚挨打掉机甲零件</b>（小怪掉1、BOSS掉3），几秒内吸回来能重新装上，体重掉光才输！</div>
-        <div>5. <b>吞掉 BOSS 获胜</b>：躲开冲撞、吸撞出的碎块反喷，打到重量 ≤ 肚量一口吞掉！</div>
+        <div>1. <b>全屏单指操作</b>：手指只管走路（房间外空白也能按），<b>按住</b>自动吸身边一圈（近的先吞），<b>松手</b>自动对准敌人喷出！</div>
+        <div>2. <b>只看重量</b>：青绿角标代表现在能吸，深灰红框与粗铁边代表太重装不下。怪、场景、BOSS 被打就变轻。</div>
+        <div>3. <b>敌我一眼分清</b>：白蓝机甲是自己，亮白光晕招式（含留在地上的地刺/火圈/霜环/毒潭）是自己喷的，<b>深红黑刺球</b>是会伤人的敌弹（带青绿细环时可吸，满肚会被打中）。</div>
+        <div>4. <b>36 种喷法</b>：走近想先吞的怪定形状，后吞定效果（例：辣椒/齿轮配灼烧分裂打单体强，水母/冰块配闪电毒潭清群怪强）。</div>
+        <div>5. <b>挨打掉件与吞 BOSS</b>：有货先挡刀，空肚掉机甲件（几秒内吸回装上）；把 BOSS 打到重量 ≤ 肚量一口吞掉获胜！</div>
       </div>
       <button class="btn-primary" id="btnStart" type="button">开始试玩</button>
     </div>
@@ -630,7 +800,27 @@
         <div class="stat-box"><div class="stat-inner"><div class="stat-label">触发喷法数</div><div class="stat-val" id="statCombos">0</div></div></div>
         <div class="stat-box"><div class="stat-inner"><div class="stat-label">获得道具</div><div class="stat-val" id="statItems">0</div></div></div>
       </div>
+      <div class="copy-feedback" id="endCopyFeedback"></div>
+      <div class="end-actions">
+        <button class="btn-secondary end-copy-btn" id="btnEndCopyLog" type="button">复制对局记录</button>
+        <button class="btn-secondary" id="btnEndViewLog" type="button">查看全文</button>
+      </div>
       <button class="btn-primary" id="btnRestart" type="button">再来一把</button>
+    </div>
+  </div>
+
+  <!-- 对局记录弹窗（中途与结算均可随时打开查看和手动复制） -->
+  <div class="overlay" id="logOverlay">
+    <div class="card log-card">
+      <div class="card-title">对局记录</div>
+      <div class="log-meta" id="logMeta">暂无对局记录</div>
+      <div class="copy-feedback" id="logCopyFeedback"></div>
+      <textarea class="log-textarea" id="logTextArea" readonly aria-label="对局记录全文"></textarea>
+      <div class="log-actions">
+        <button class="btn-secondary end-copy-btn" id="btnLogCopy" type="button">复制全部</button>
+        <button class="btn-secondary" id="btnLogSelect" type="button">全选</button>
+        <button class="btn-secondary" id="btnCloseLog" type="button">关闭继续</button>
+      </div>
     </div>
   </div>
 
@@ -681,12 +871,15 @@
       moveSpeed: 218,           // 移动速度（缺件不减速，吃撑不减速）
       baseRadius: 18,           // 空肚半径
       maxRadius: 31,            // 满肚半径（透明肚罐越装越鼓）
-      inhaleRange: 150,         // 吸气扇形长度
-      inhaleHalfAngle: 0.74,    // 吸气半角（弧度）
+      inhaleRadius: 84,         // 身边一圈吸取半径（360度，近的先吸进来）
+      enemyProjSuckRadius: 34,  // 敌弹吸取半径（按住且肚未满时可吸）
       inhalePullBase: 470,      // 轻物体吸力加速度
-      monsterPullFactor: 0.90,  // 活怪轻微挣扎系数（瞄准好吸，乱晃吸不住）
+      monsterPullFactor: 0.90,  // 活怪轻微挣扎系数
       heavyPullFactor: 0.34,    // 接近肚量的大东西吸力系数（吸得慢、有拉扯感）
-      swallowDist: 28,          // 吸到嘴边多大距离吞下去
+      swallowDist: 28,          // 吸到身边多大距离吞下去
+      thumbRadius: 24,          // 浮动摇杆行程半径（CSS像素，超出即跟随中心）
+      thumbDeadZone: 3,         // 摇杆死区（CSS像素）
+      thumbMinStrength: 0.35,   // 起步最低速度系数（消除起步粘滞）
       invulnDuration: 0.48,     // 空肚掉零件后的无敌时间（秒）
       bellyHitInvuln: 0.18,     // 肚里有货挡刀后的短暂保护时间（秒）
       startGraceTime: 0.40,     // 开局安全保护时间（秒）
@@ -694,18 +887,18 @@
       droppedPickupDelay: 1.45  // 挨打撞出来的东西过多久可重新吸回
     },
 
-    // 机甲 10 个零件（总重 10，空肚挨打按顺序卸下，吸回来按原位装回）
+    // 机甲 10 个零件（白蓝主角配色，与 6 种怪及 BOSS 彻底错开）
     mechaParts: [
-      { id: 'leftArm',       label: '左臂',   weight: 1, color: '#F5B700', accent: '#E63946' },
-      { id: 'rightArm',      label: '右臂',   weight: 1, color: '#F5B700', accent: '#E63946' },
-      { id: 'leftLeg',       label: '左腿',   weight: 1, color: '#2B303A', accent: '#F97316' },
-      { id: 'rightLeg',      label: '右腿',   weight: 1, color: '#2B303A', accent: '#F97316' },
+      { id: 'leftArm',       label: '左臂',   weight: 1, color: '#2563EB', accent: '#F8FAFC' },
+      { id: 'rightArm',      label: '右臂',   weight: 1, color: '#2563EB', accent: '#F8FAFC' },
+      { id: 'leftLeg',       label: '左腿',   weight: 1, color: '#1E293B', accent: '#38BDF8' },
+      { id: 'rightLeg',      label: '右腿',   weight: 1, color: '#1E293B', accent: '#38BDF8' },
       { id: 'leftShoulder',  label: '左肩甲', weight: 1, color: '#14B8A6', accent: '#0F766E' },
       { id: 'rightShoulder', label: '右肩甲', weight: 1, color: '#14B8A6', accent: '#0F766E' },
-      { id: 'leftAntenna',   label: '左天线', weight: 1, color: '#FACC15', accent: '#DC2626' },
-      { id: 'rightLight',    label: '右车灯', weight: 1, color: '#38BDF8', accent: '#F59E0B' },
-      { id: 'backPack',      label: '背甲罐', weight: 1, color: '#E63946', accent: '#7F1D1D' },
-      { id: 'core',          label: '核心机架', weight: 1, color: '#E63946', accent: '#1E1B18' }
+      { id: 'leftAntenna',   label: '左天线', weight: 1, color: '#38BDF8', accent: '#1E3A8A' },
+      { id: 'rightLight',    label: '右车灯', weight: 1, color: '#E0F2FE', accent: '#2563EB' },
+      { id: 'backPack',      label: '背甲罐', weight: 1, color: '#1E3A8A', accent: '#93C5FD' },
+      { id: 'core',          label: '核心机架', weight: 1, color: '#F8FAFC', accent: '#0F172A' }
     ],
 
     // 重量与伤害换算（整个游戏只看重量）
@@ -718,10 +911,10 @@
 
     // 场景杂物（只加重量和发数，不占配方槽）
     props: {
-      crumb:  { name: '碎块',   weight: 1, radius: 9,  color: '#D4A373', border: '#8D5B34', shape: 'crumb' },
-      bench:  { name: '板凳',   weight: 1, radius: 13, color: '#DEB887', border: '#8B5A2B', shape: 'bench' },
-      crate:  { name: '木箱',   weight: 2, radius: 16, color: '#C68B59', border: '#7B4B2A', shape: 'crate' },
-      pillar: { name: '石墩',   weight: 5, radius: 22, color: '#94A3B8', border: '#475569', shape: 'pillar' },
+      crumb:  { name: '碎块',   weight: 1, radius: 7.5, color: '#DFC3A3', border: '#A6835E', shape: 'crumb' },
+      bench:  { name: '板凳',   weight: 1, radius: 13,  color: '#DEB887', border: '#8B5A2B', shape: 'bench' },
+      crate:  { name: '木箱',   weight: 2, radius: 16,  color: '#C68B59', border: '#7B4B2A', shape: 'crate' },
+      pillar: { name: '石墩',   weight: 5, radius: 22,  color: '#94A3B8', border: '#475569', shape: 'pillar' },
       vault:  { name: '巨型铁柜', weight: 10, radius: 30, color: '#64748B', border: '#1E293B', shape: 'vault' }
     },
 
@@ -771,7 +964,7 @@
     // BOSS 参数（纯重量，打到 <= 肚量即可一口吞掉）
     boss: {
       name: '铁肚大王',
-      weight: 170,
+      weight: 380,
       maxRadius: 56,
       minRadius: 23,
       moveSpeed: 122,
@@ -826,10 +1019,10 @@
     limits: {
       maxProjectiles: 140,
       maxHazards: 46,
-      maxCrumbs: 56,
-      maxParticles: 160,
+      maxCrumbs: 20,
+      maxParticles: 120,
       maxLightnings: 22,
-      maxFloatTexts: 28
+      maxFloatTexts: 14
     }
   };
 
@@ -839,6 +1032,9 @@
   var canvas = document.getElementById('gameCanvas');
   var ctx = canvas.getContext('2d');
   var stageWrap = document.getElementById('stageWrap');
+  var thumbHintEl = document.getElementById('thumbHint');
+  var touchStickEl = document.getElementById('touchStick');
+  var touchKnobEl = document.getElementById('touchKnob');
 
   var stageBadgeEl = document.getElementById('stageBadge');
   var weightBadgeEl = document.getElementById('weightBadge');
@@ -855,6 +1051,11 @@
   var endOverlay = document.getElementById('endOverlay');
   var endTitleEl = document.getElementById('endTitle');
   var endSubEl = document.getElementById('endSub');
+  var endCopyFeedbackEl = document.getElementById('endCopyFeedback');
+  var logOverlay = document.getElementById('logOverlay');
+  var logMetaEl = document.getElementById('logMeta');
+  var logCopyFeedbackEl = document.getElementById('logCopyFeedback');
+  var logTextAreaEl = document.getElementById('logTextArea');
   var labOverlay = document.getElementById('labOverlay');
   var labItemsEl = document.getElementById('labItems');
 
@@ -873,7 +1074,9 @@
   function resizeCanvas() {
     var rect = stageWrap.getBoundingClientRect();
     var availW = Math.max(240, rect.width - 12);
-    var availH = Math.max(280, rect.height - 10);
+    // 顶部留 6px，下方留出空白操作区（320x568 下同样保证完整放下浮动摇杆）
+    var reserveBottom = rect.height < 540 ? 48 : 44;
+    var availH = Math.max(250, rect.height - 6 - reserveBottom);
     var scale = Math.min(availW / CONFIG.roomWidth, availH / CONFIG.roomHeight);
     var cssW = Math.floor(CONFIG.roomWidth * scale);
     var cssH = Math.floor(CONFIG.roomHeight * scale);
@@ -883,6 +1086,9 @@
     canvas.style.height = cssH + 'px';
     canvas.width = Math.round(cssW * viewDpr);
     canvas.height = Math.round(cssH * viewDpr);
+    if (thumbHintEl) {
+      thumbHintEl.style.display = (rect.height - cssH - 12 >= 24) ? 'block' : 'none';
+    }
   }
 
   window.addEventListener('resize', syncAppHeight);
@@ -1130,7 +1336,10 @@
         enemyProjSwallowed: 0
       },
 
-      // 输入状态（浮动单指/鼠标摇杆）
+      // 自动瞄准锁定目标 UID（目标还在就不乱换）
+      targetUid: null,
+
+      // 输入状态（全屏浮动摇杆，只管走路；按住即吸身边一圈，松手自动对准喷）
       input: {
         active: false,
         pointerId: null,
@@ -1152,6 +1361,636 @@
   state = createFreshState();
 
   /* =========================================================================
+   * 对局记录系统（跨局累积，纯旁路观测，零随机数、零玩法改动）
+   * ========================================================================= */
+  var runHistory = [];
+  var currentRunLog = null;
+  var currentBurpLogEvent = null;
+  var modeBeforeLog = 'playing';
+
+  function fmtSec(sec) {
+    return round1(Math.max(0, sec || 0)).toFixed(1) + 's';
+  }
+
+  function angleToDir8(ang) {
+    var deg = (ang * 180 / Math.PI) % 360;
+    if (deg < 0) deg += 360;
+    var dirs = ['右', '右下', '下', '左下', '左', '左上', '上', '右上'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  function getTargetLogName(t) {
+    if (!t) return '目标';
+    if (t.kind === 'boss') return t.name || '铁肚大王';
+    if (t.kind === 'monster') return (t.isBig ? '大' : '') + (t.name || '怪');
+    return t.name || '杂物';
+  }
+
+  function getBellyItemLogName(entry) {
+    if (!entry) return '物体';
+    if (entry.logName) return entry.logName;
+    if (entry.kind === 'monster') {
+      var def = CONFIG.monsters[entry.monsterId];
+      var base = def ? def.name : '怪';
+      if (entry.isMerged) return '巨型' + base;
+      if (entry.isBig || entry.isGiant) return '大' + base;
+      return base;
+    }
+    if (entry.kind === 'ammo') return '敌弹';
+    return '杂物';
+  }
+
+  function getBellySnapshot() {
+    var p = state.player;
+    var names = [];
+    for (var i = 0; i < p.belly.length; i++) {
+      names.push(getBellyItemLogName(p.belly[i]));
+    }
+    return {
+      names: names,
+      weight: round1(p.bellyWeight),
+      max: p.bellyMax
+    };
+  }
+
+  function startRunLog() {
+    if (currentRunLog && !currentRunLog.ended) {
+      finalizeRunLog('abandoned');
+    }
+    var run = {
+      index: runHistory.length + 1,
+      ended: false,
+      outcome: 'ongoing',
+      endReason: '',
+      totalDuration: 0,
+      endWave: 1,
+      endBodyWeight: CONFIG.player.bodyWeightMax,
+      maxBodyWeight: CONFIG.player.bodyWeightMax,
+      totalDamage: 0,
+      spitCount: 0,
+      combosCount: 0,
+      items: {},
+      waves: [],
+      events: [],
+      spitMap: {},
+      activeInhaleEvent: null,
+      lastHitSource: ''
+    };
+    runHistory.push(run);
+    currentRunLog = run;
+    currentBurpLogEvent = null;
+    return run;
+  }
+
+  function ensureRunLog() {
+    if (!currentRunLog || currentRunLog.ended) {
+      return startRunLog();
+    }
+    return currentRunLog;
+  }
+
+  function sealActiveInhale(run) {
+    if (run && run.activeInhaleEvent) {
+      run.activeInhaleEvent = null;
+    }
+  }
+
+  function closeOpenWave(run, endTime) {
+    if (!run || run.waves.length === 0) return null;
+    var lastW = run.waves[run.waves.length - 1];
+    if (lastW.end === null) {
+      lastW.end = round1(endTime);
+      return lastW;
+    }
+    return null;
+  }
+
+  function logWaveEnter(waveNum) {
+    var run = ensureRunLog();
+    sealActiveInhale(run);
+    var t = round1(state.elapsed);
+    closeOpenWave(run, t);
+    var wName = waveNum === 3 ? 'BOSS战' : ('第' + waveNum + '波');
+    run.waves.push({
+      wave: waveNum,
+      name: wName,
+      start: t,
+      end: null
+    });
+    run.endWave = waveNum;
+    if (waveNum === 3 && state.boss) {
+      run.events.push({ type: 'wave_enter', t: t, text: '进入BOSS战(' + state.boss.name + ' 重' + state.boss.weight + ')' });
+    } else {
+      run.events.push({ type: 'wave_enter', t: t, text: '进入' + wName });
+    }
+  }
+
+  function logWaveClear(waveNum) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var t = round1(state.elapsed);
+    var closed = closeOpenWave(run, t);
+    var dur = closed ? round1(closed.end - closed.start) : t;
+    var wName = waveNum === 3 ? 'BOSS战' : ('第' + waveNum + '波');
+    run.events.push({ type: 'wave_clear', t: t, text: '清空' + wName + '(用时' + fmtSec(dur) + ')' });
+  }
+
+  function compressRunLength(list) {
+    if (!list || list.length === 0) return [];
+    var out = [];
+    var cur = list[0];
+    var cnt = 1;
+    for (var i = 1; i < list.length; i++) {
+      if (list[i] === cur) {
+        cnt++;
+      } else {
+        out.push(cnt > 1 ? (cur + '×' + cnt) : cur);
+        cur = list[i];
+        cnt = 1;
+      }
+    }
+    out.push(cnt > 1 ? (cur + '×' + cnt) : cur);
+    return out;
+  }
+
+  function formatBellyCompact(names) {
+    return compressRunLength(names).join(',');
+  }
+
+  function formatInhaleItemsCompact(items) {
+    if (!items || items.length === 0) return '';
+    var out = [];
+    var i = 0;
+    while (i < items.length) {
+      var cur = items[i];
+      var key = cur.name + '(' + cur.w + ')';
+      var cnt = 1;
+      var showTime = (i > 0 && cur.t - items[i - 1].t >= 0.3);
+      while (!showTime && i + cnt < items.length) {
+        var nxt = items[i + cnt];
+        var nxtKey = nxt.name + '(' + nxt.w + ')';
+        if (nxtKey === key && (nxt.t - items[i + cnt - 1].t < 0.3)) {
+          cnt++;
+        } else {
+          break;
+        }
+      }
+      var seg = cnt > 1 ? (key + '×' + cnt) : key;
+      if (showTime) seg += '@' + cur.t.toFixed(1);
+      out.push(seg);
+      i += cnt;
+    }
+    return out.join('+');
+  }
+
+  function logInhaleItem(itemLabel, weight) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    var t = round1(state.elapsed);
+    var snap = getBellySnapshot();
+    var ev = run.activeInhaleEvent;
+    if (ev && (t - ev.lastT <= 1.2)) {
+      ev.items.push({ name: itemLabel, w: round1(weight), t: t });
+      ev.lastT = t;
+      ev.bellyNames = snap.names;
+      ev.bellyWeight = snap.weight;
+      ev.bellyMax = snap.max;
+    } else {
+      ev = {
+        type: 'inhale',
+        t: t,
+        lastT: t,
+        startedEmpty: snap.names.length <= 1,
+        items: [{ name: itemLabel, w: round1(weight), t: t }],
+        bellyNames: snap.names,
+        bellyWeight: snap.weight,
+        bellyMax: snap.max
+      };
+      run.events.push(ev);
+      run.activeInhaleEvent = ev;
+    }
+  }
+
+  function logMergeEvent(monsterName) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var snap = getBellySnapshot();
+    run.events.push({
+      type: 'merge',
+      t: round1(state.elapsed),
+      text: '合体: 3×' + monsterName + '→巨型' + monsterName + ' | 肚[' + snap.names.join(',') + ']' + snap.weight + '/' + snap.max
+    });
+  }
+
+  function logBurpStart() {
+    if (!currentRunLog || currentRunLog.ended) {
+      currentBurpLogEvent = null;
+      return;
+    }
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var ev = {
+      type: 'burp',
+      t: round1(state.elapsed),
+      hits: {},
+      hitOrder: []
+    };
+    run.events.push(ev);
+    currentBurpLogEvent = ev;
+  }
+
+  function logBurpEnd() {
+    currentBurpLogEvent = null;
+  }
+
+  function logSpitEvent(spitId, recipe, target, aimAngle, bellyNames, totalWeight, isMega) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var ev = {
+      type: 'spit',
+      t: round1(state.elapsed),
+      spitId: spitId,
+      label: getComboLabel(recipe),
+      targetName: target ? getTargetLogName(target) : null,
+      dir: angleToDir8(aimAngle),
+      bellyNames: bellyNames.slice(),
+      weight: round1(totalWeight),
+      isMega: !!isMega,
+      hits: {},
+      hitOrder: []
+    };
+    run.events.push(ev);
+    run.spitMap[spitId] = ev;
+    run.spitCount++;
+  }
+
+  function recordHitOnEvent(ev, target, applied, killed, remWeightOverride) {
+    if (!ev || !target || applied <= 0) return;
+    var uid = target.uid;
+    var remW = round1(typeof remWeightOverride === 'number' ? remWeightOverride : target.weight);
+    var rec = ev.hits[uid];
+    if (!rec) {
+      rec = {
+        name: getTargetLogName(target),
+        dmg: 0,
+        killed: false,
+        remWeight: remW,
+        isBoss: target.kind === 'boss'
+      };
+      ev.hits[uid] = rec;
+      ev.hitOrder.push(uid);
+    }
+    rec.dmg = round1(rec.dmg + applied);
+    rec.remWeight = remW;
+    if (killed) rec.killed = true;
+  }
+
+  function logDamageHit(target, applied, killed, spitId, remWeightOverride) {
+    if (!currentRunLog || currentRunLog.ended || applied <= 0) return;
+    if (spitId && currentRunLog.spitMap[spitId]) {
+      recordHitOnEvent(currentRunLog.spitMap[spitId], target, applied, killed, remWeightOverride);
+    } else if (currentBurpLogEvent) {
+      recordHitOnEvent(currentBurpLogEvent, target, applied, killed, remWeightOverride);
+    }
+  }
+
+  function logBossVulnerable(bossWeight, bellyMax) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    sealActiveInhale(currentRunLog);
+    currentRunLog.events.push({
+      type: 'boss_vuln',
+      t: round1(state.elapsed),
+      text: 'BOSS虚弱(重' + round1(bossWeight) + '≤肚量' + bellyMax + ', 可一口吞)'
+    });
+  }
+
+  function logBossSwallowEvent(bossWeight) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    sealActiveInhale(currentRunLog);
+    currentRunLog.events.push({
+      type: 'boss_swallow',
+      t: round1(state.elapsed),
+      text: '一口吞掉铁肚大王(重' + round1(bossWeight) + ')'
+    });
+  }
+
+  function logPlayerHitBelly(sourceLabel, droppedList) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var snap = getBellySnapshot();
+    var p = state.player;
+    run.lastHitSource = sourceLabel || '敌方攻击';
+    var remText = snap.names.length ? (' 剩肚[' + formatBellyCompact(snap.names) + ']' + snap.weight + '/' + snap.max) : ' 肚空';
+    run.events.push({
+      type: 'hit_belly',
+      t: round1(state.elapsed),
+      text: '挨打[' + run.lastHitSource + ']: 挡刀掉[' + compressRunLength(droppedList).join(',') + ']' + remText + ' 体重' + p.bodyWeight + '/' + p.maxBodyWeight
+    });
+  }
+
+  function logPlayerHitBody(sourceLabel, detachedNames, loss) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var p = state.player;
+    run.lastHitSource = sourceLabel || '敌方攻击';
+    run.events.push({
+      type: 'hit_body',
+      t: round1(state.elapsed),
+      text: '挨打[' + run.lastHitSource + ']: 掉件[' + detachedNames.join(',') + '] 体重-' + loss + '→' + p.bodyWeight + '/' + p.maxBodyWeight
+    });
+  }
+
+  function logLimbRecover(label, weight) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var p = state.player;
+    var t = round1(state.elapsed);
+    var prev = run.events.length > 0 ? run.events[run.events.length - 1] : null;
+    if (prev && prev.type === 'limb_recover' && (t - prev.lastT <= 0.4)) {
+      prev.labels.push(label);
+      prev.totalWeight += weight;
+      prev.lastT = t;
+      prev.bodyWeight = p.bodyWeight;
+      prev.maxBodyWeight = p.maxBodyWeight;
+    } else {
+      run.events.push({
+        type: 'limb_recover',
+        t: t,
+        lastT: t,
+        labels: [label],
+        totalWeight: weight,
+        bodyWeight: p.bodyWeight,
+        maxBodyWeight: p.maxBodyWeight
+      });
+    }
+  }
+
+  function logLimbExpire(label) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    run.events.push({
+      type: 'limb_expire',
+      t: round1(state.elapsed),
+      text: '零件报废[' + label + ']'
+    });
+  }
+
+  function logItemGranted(itemName, newLv, source, candidateNames) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var prefix = source === 'lab' ? '面板加道具' : '选道具';
+    var extra = (candidateNames && candidateNames.length) ? (' (候选:' + candidateNames.join('/') + ')') : '';
+    run.events.push({
+      type: 'item',
+      t: round1(state.elapsed),
+      text: prefix + ': ' + itemName + ' Lv.' + newLv + extra
+    });
+  }
+
+  function finalizeRunLog(outcome, customReason) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    var t = round1(state.elapsed);
+    closeOpenWave(run, t);
+    run.ended = true;
+    run.outcome = outcome;
+    run.totalDuration = t;
+    run.endWave = state.wave;
+    run.endBodyWeight = state.player.bodyWeight;
+    run.maxBodyWeight = state.player.maxBodyWeight;
+    run.totalDamage = round1(state.stats.totalDamage);
+    run.combosCount = Object.keys(state.stats.combosUsed).length;
+    run.items = Object.assign({}, state.items);
+    if (outcome === 'victory') {
+      run.endReason = '吞掉铁肚大王获胜';
+    } else if (outcome === 'defeat') {
+      run.endReason = '零件掉光体重归零' + (run.lastHitSource ? ('(致命:' + run.lastHitSource + ')') : '');
+    } else {
+      var wText = state.wave === 3 ? 'BOSS战' : ('第' + state.wave + '波');
+      run.endReason = customReason || ('停在' + wText + ', 体重' + state.player.bodyWeight + '/' + state.player.maxBodyWeight);
+    }
+  }
+
+  function formatHitSummary(hits, hitOrder) {
+    if (!hitOrder || hitOrder.length === 0) return '未命中';
+    var parts = [];
+    for (var i = 0; i < hitOrder.length; i++) {
+      var h = hits[hitOrder[i]];
+      if (!h) continue;
+      var suffix = h.killed ? '灭' : ('剩' + h.remWeight);
+      parts.push(h.name + '-' + h.dmg + '(' + suffix + ')');
+    }
+    return parts.join(', ');
+  }
+
+  function formatItemsSummary(itemsObj) {
+    var out = [];
+    for (var i = 0; i < CONFIG.items.length; i++) {
+      var def = CONFIG.items[i];
+      var lv = (itemsObj && itemsObj[def.id]) ? itemsObj[def.id] : 0;
+      if (lv > 0) out.push(def.name + 'Lv.' + lv);
+    }
+    return out.length ? out.join(', ') : '无';
+  }
+
+  function formatSingleRun(run, isLive) {
+    var lines = [];
+    var nowT = isLive ? round1(state.elapsed) : run.totalDuration;
+    var outcomeLabel = '进行中';
+    if (run.ended) {
+      if (run.outcome === 'victory') outcomeLabel = '胜 · ' + run.endReason;
+      else if (run.outcome === 'defeat') outcomeLabel = '负 · ' + run.endReason;
+      else outcomeLabel = '中途重开 · ' + run.endReason;
+    } else if (isLive) {
+      var curWName = state.wave === 3 ? 'BOSS战' : ('第' + state.wave + '波');
+      outcomeLabel = '进行中(' + curWName + ', 体重' + state.player.bodyWeight + '/' + state.player.maxBodyWeight + ', 肚量' + round1(state.player.bellyWeight) + '/' + state.player.bellyMax + ')';
+    }
+
+    var totalDmg = isLive ? round1(state.stats.totalDamage) : run.totalDamage;
+    var itemsSummary = formatItemsSummary(isLive ? state.items : run.items);
+
+    var waveParts = [];
+    for (var wi = 0; wi < run.waves.length; wi++) {
+      var w = run.waves[wi];
+      var wEnd = w.end !== null ? w.end : nowT;
+      var wDur = round1(Math.max(0, wEnd - w.start));
+      waveParts.push(w.name + fmtSec(wDur) + (w.end === null && isLive ? '(进行中)' : ''));
+    }
+
+    lines.push('【第' + run.index + '局】' + outcomeLabel + ' | 总时长' + fmtSec(nowT) + ' | 总削重' + totalDmg + ' | 喷' + run.spitCount + '次');
+    lines.push('波次用时: ' + (waveParts.length ? waveParts.join(' / ') : '无') + ' | 道具: ' + itemsSummary);
+
+    for (var ei = 0; ei < run.events.length; ei++) {
+      var ev = run.events[ei];
+      if (ev.type === 'inhale') {
+        var inStr = formatInhaleItemsCompact(ev.items);
+        if (ev.startedEmpty) {
+          lines.push(fmtSec(ev.t) + ' 吸 ' + inStr + ' (肚' + ev.bellyWeight + '/' + ev.bellyMax + ')');
+        } else {
+          lines.push(fmtSec(ev.t) + ' 吸 ' + inStr + ' → 肚[' + formatBellyCompact(ev.bellyNames) + ']' + ev.bellyWeight + '/' + ev.bellyMax);
+        }
+      } else if (ev.type === 'spit') {
+        var hitStr = formatHitSummary(ev.hits, ev.hitOrder);
+        var aimDesc = ev.targetName ? ('对准' + ev.targetName) : ('无目标朝' + ev.dir);
+        lines.push(fmtSec(ev.t) + ' 喷[' + ev.label + '] ' + aimDesc + ' 肚[' + formatBellyCompact(ev.bellyNames) + '](重' + ev.weight + ') → ' + hitStr);
+      } else if (ev.type === 'limb_recover') {
+        lines.push(fmtSec(ev.t) + ' 捡回[' + ev.labels.join(',') + '] 体重+' + ev.totalWeight + '→' + ev.bodyWeight + '/' + ev.maxBodyWeight);
+      } else if (ev.type === 'burp') {
+        var bHitStr = formatHitSummary(ev.hits, ev.hitOrder);
+        lines.push(fmtSec(ev.t) + ' 饱嗝冲击 → ' + bHitStr);
+      } else {
+        lines.push(fmtSec(ev.t) + ' ' + ev.text);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function buildAllRunLogsText() {
+    if (runHistory.length === 0) {
+      return '【吸喷肉鸽·试玩对局记录】\n暂无已开始的对局。';
+    }
+    var blocks = ['【吸喷肉鸽·试玩对局记录】共 ' + runHistory.length + ' 局'];
+    for (var i = 0; i < runHistory.length; i++) {
+      var run = runHistory[i];
+      var isLive = (run === currentRunLog && !run.ended);
+      blocks.push(formatSingleRun(run, isLive));
+    }
+    return blocks.join('\n\n');
+  }
+
+  function showCopyFeedback(el, ok, msg) {
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'copy-feedback show ' + (ok ? 'ok' : 'fail');
+  }
+
+  function clearCopyFeedback(el) {
+    if (!el) return;
+    el.textContent = '';
+    el.className = 'copy-feedback';
+  }
+
+  function refreshLogOverlayContent() {
+    var text = buildAllRunLogsText();
+    logTextAreaEl.value = text;
+    logMetaEl.textContent = '已记录 ' + runHistory.length + ' 局 · 共 ' + text.length + ' 字（含本页所有局）';
+    return text;
+  }
+
+  function openLogOverlay(initialFeedbackOk, initialFeedbackMsg) {
+    if (!logOverlay.classList.contains('show')) {
+      modeBeforeLog = state.mode;
+      if (state.mode === 'playing') {
+        state.mode = 'log';
+        cancelHeldPointer();
+        clearAllPullFlags();
+      }
+      logOverlay.classList.add('show');
+    }
+    refreshLogOverlayContent();
+    if (initialFeedbackMsg) {
+      showCopyFeedback(logCopyFeedbackEl, initialFeedbackOk, initialFeedbackMsg);
+    } else {
+      clearCopyFeedback(logCopyFeedbackEl);
+    }
+  }
+
+  function closeLogOverlay() {
+    if (!logOverlay.classList.contains('show')) return;
+    logOverlay.classList.remove('show');
+    clearCopyFeedback(logCopyFeedbackEl);
+    if (state.mode === 'log') {
+      state.mode = modeBeforeLog;
+    }
+  }
+
+  function tryCopyTextToClipboard(text, callback) {
+    function tryExecCommandFallback() {
+      var ok = false;
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = !!document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {
+        ok = false;
+      }
+      callback(ok);
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        var p = navigator.clipboard.writeText(text);
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            callback(true);
+          }, function () {
+            if (window.isSecureContext === false) {
+              tryExecCommandFallback();
+            } else {
+              callback(false);
+            }
+          });
+          return;
+        }
+      } catch (err) {
+        if (window.isSecureContext === false) {
+          tryExecCommandFallback();
+          return;
+        }
+        callback(false);
+        return;
+      }
+    }
+    tryExecCommandFallback();
+  }
+
+  function handleCopyLogs(source) {
+    var text = buildAllRunLogsText();
+    var charCount = text.length;
+    var runCount = runHistory.length;
+    tryCopyTextToClipboard(text, function (ok) {
+      if (ok) {
+        var okMsg = '已复制全部 ' + runCount + ' 局记录（共 ' + charCount + ' 字），可直接粘贴到聊天框。';
+        if (source === 'end') {
+          showCopyFeedback(endCopyFeedbackEl, true, okMsg);
+        } else {
+          showCopyFeedback(logCopyFeedbackEl, true, okMsg);
+        }
+      } else {
+        var failMsg = '浏览器未允许直接写入剪贴板，已在下方展开全文，请全选后手动复制。';
+        if (source === 'end') {
+          showCopyFeedback(endCopyFeedbackEl, false, failMsg);
+        }
+        openLogOverlay(false, failMsg);
+        try {
+          logTextAreaEl.focus();
+          logTextAreaEl.select();
+          logTextAreaEl.setSelectionRange(0, logTextAreaEl.value.length);
+        } catch (e) {}
+      }
+    });
+  }
+
+  /* =========================================================================
    * 实体构造与房间刷新
    * ========================================================================= */
   function getPropRadius(prop) {
@@ -1161,14 +2000,18 @@
   }
 
   function spawnProp(propType, x, y, vx, vy, pickupDelay, fromBossCrash) {
-    var crumbCap = state.boss ? 18 : (CONFIG.limits.maxCrumbs + 16);
-    if (propType === 'crumb' && state.props.length >= crumbCap) {
-      // 回收最早的碎块防止满地碎块淹没小怪
+    if (propType === 'crumb') {
+      var crumbCap = state.boss ? 16 : CONFIG.limits.maxCrumbs;
+      var crumbCount = 0;
+      var oldestIdx = -1;
       for (var i = 0; i < state.props.length; i++) {
         if (state.props[i].propType === 'crumb') {
-          state.props.splice(i, 1);
-          break;
+          if (oldestIdx < 0) oldestIdx = i;
+          crumbCount++;
         }
+      }
+      if (crumbCount >= crumbCap && oldestIdx >= 0) {
+        state.props.splice(oldestIdx, 1);
       }
     }
     var def = CONFIG.props[propType] || CONFIG.props.crumb;
@@ -1303,6 +2146,8 @@
     state.graceTimer = Math.max(state.graceTimer, 0.55);
     state.enemyProjs = [];
     state.hazards = [];
+    state.floatTexts = [];
+    state.rings = [];
     state.boss = null;
 
     if (waveNum === 1) {
@@ -1356,6 +2201,9 @@
       spawnMonster('saw', 265, 200, false);
       spawnBoss();
     }
+    logWaveEnter(waveNum);
+    updateAutoAim();
+    syncHeldPointerToState();
     state.hudDirty = true;
   }
 
@@ -1387,7 +2235,84 @@
     for (var i = 0; i < state.limbs.length; i++) state.limbs[i].beingPulled = false;
     for (var j = 0; j < state.props.length; j++) state.props[j].beingPulled = false;
     for (var k = 0; k < state.monsters.length; k++) state.monsters[k].beingPulled = false;
+    for (var e = 0; e < state.enemyProjs.length; e++) state.enemyProjs[e].beingPulled = false;
     if (state.boss) state.boss.beingPulled = false;
+  }
+
+  /* =========================================================================
+   * 自动瞄准（优先 BOSS → 大怪 → 小怪 → 可打坏场景；目标还在就不乱换）
+   * ========================================================================= */
+  function findTargetByUid(uid) {
+    if (!uid) return null;
+    if (state.boss && state.boss.uid === uid && state.boss.weight > 0) return state.boss;
+    for (var i = 0; i < state.monsters.length; i++) {
+      if (state.monsters[i].uid === uid && state.monsters[i].weight > 0) return state.monsters[i];
+    }
+    for (var j = 0; j < state.props.length; j++) {
+      if (state.props[j].uid === uid && state.props[j].propType !== 'crumb' && state.props[j].weight > 0) return state.props[j];
+    }
+    return null;
+  }
+
+  function getAutoAimPool() {
+    if (state.boss && state.boss.weight > 0) return [state.boss];
+    var bigs = [];
+    var smalls = [];
+    for (var i = 0; i < state.monsters.length; i++) {
+      var m = state.monsters[i];
+      if (m.weight <= 0) continue;
+      if (m.isBig) bigs.push(m);
+      else smalls.push(m);
+    }
+    if (bigs.length > 0) return bigs;
+    if (smalls.length > 0) return smalls;
+    var breakables = [];
+    for (var j = 0; j < state.props.length; j++) {
+      var pr = state.props[j];
+      if (pr.weight > 0 && pr.propType !== 'crumb') breakables.push(pr);
+    }
+    return breakables;
+  }
+
+  function updateAutoAim() {
+    var p = state.player;
+    var pool = getAutoAimPool();
+    if (pool.length === 0) {
+      state.targetUid = null;
+      return null;
+    }
+    var locked = null;
+    if (state.targetUid) {
+      for (var i = 0; i < pool.length; i++) {
+        if (pool[i].uid === state.targetUid) {
+          locked = pool[i];
+          break;
+        }
+      }
+    }
+    if (!locked) {
+      var bestD = Infinity;
+      for (var k = 0; k < pool.length; k++) {
+        var d = dist(p.x, p.y, pool[k].x, pool[k].y);
+        if (d < bestD) {
+          bestD = d;
+          locked = pool[k];
+        }
+      }
+    }
+    var prevUid = state.targetUid;
+    state.targetUid = locked ? locked.uid : null;
+    if (state.targetUid !== prevUid) {
+      state.hudDirty = true;
+    }
+    if (locked) {
+      var dx = locked.x - p.x;
+      var dy = locked.y - p.y;
+      if (dx * dx + dy * dy > 1) {
+        p.aimAngle = Math.atan2(dy, dx);
+      }
+    }
+    return locked;
   }
 
   function recomputeBelly() {
@@ -1444,7 +2369,7 @@
 
   function getComboLabel(recipe) {
     if (recipe.totalWeight <= 0) {
-      return '按住拖动边走边吸 · 松手就喷';
+      return '按住拖动走位吸怪 · 松手自动对准喷';
     }
     if (!recipe.shapeId) {
       return recipe.isSingleBig ? '重物巨炮！' : '杂物连射';
@@ -1494,6 +2419,7 @@
           uid: nextUid++,
           kind: 'monster',
           monsterId: mid,
+          logName: '巨型' + def.name,
           weight: Math.min(p.bellyMax, Math.max(4, Math.round(sumW * 0.85))),
           isBig: true,
           isMerged: true,
@@ -1508,9 +2434,10 @@
         }
         state.stats.mergeTriggers++;
         recomputeBelly();
+        logMergeEvent(def.name);
         sfxMerge();
         addRing(p.x, p.y, p.radius, p.radius + 78, '#FACC15', 0.42, 6);
-        addFloatText(p.x, p.y - p.radius - 16, '三合一! 巨型' + def.name, '#D97706', 15);
+        addPlayerStatusText('三合一! 巨型' + def.name, '#D97706', 13);
         p.squashX = 1.38;
         p.squashY = 0.72;
         break;
@@ -1534,10 +2461,11 @@
     sfxBurp();
     addRing(p.x, p.y, p.radius, burpRadius, '#FB7185', 0.36, 7);
     addRing(p.x, p.y, p.radius * 0.8, burpRadius * 0.72, '#FDE047', 0.28, 4);
-    addFloatText(p.x, p.y - p.radius - 14, '嗝~!', '#E11D48', 17);
+    addPlayerStatusText('嗝~!', '#E11D48', 14);
     p.squashX = 1.34;
     p.squashY = 0.74;
     triggerShake(4 + lv * 1.5);
+    logBurpStart();
 
     // 震开敌人、削重量、吹飞敌弹、震碎近处杂物（使用快照遍历，防止掉重量删元素或补碎块导致越界/删错）
     var monSnap = state.monsters.slice();
@@ -1584,6 +2512,7 @@
         ep.vy = Math.sin(eang) * 260;
       }
     }
+    logBurpEnd();
   }
 
   function addToBelly(entry, deferBurp) {
@@ -1599,6 +2528,7 @@
     }
     p.belly.push(entry);
     recomputeBelly();
+    logInhaleItem(getBellyItemLogName(entry), entry.weight);
     p.squashX = 1.24;
     p.squashY = 0.8;
     p.squashAngle = p.aimAngle;
@@ -1650,12 +2580,22 @@
     state.stats.lastSpitId = state.stats.spitCounter;
     state.stats.lastSpitDamage = 0;
 
+    // 喷出瞬间刷新自动瞄准，对准锁定目标
+    var lockedTarget = updateAutoAim();
+    var spitAng = lockedTarget
+      ? Math.atan2(lockedTarget.y - p.y, lockedTarget.x - p.x)
+      : p.aimAngle;
+    p.aimAngle = spitAng;
+
     // 统计从 BOSS 撞墙/撞碎场地吸回后真正喷出去的弹药数（每个源碎块只计一次）
+    var spitBellyNames = [];
     for (var bc = 0; bc < p.belly.length; bc++) {
+      spitBellyNames.push(getBellyItemLogName(p.belly[bc]));
       if (p.belly[bc].fromBossCrash) {
         state.stats.bossCrashAmmoSpat++;
       }
     }
+    logSpitEvent(state.stats.lastSpitId, recipe, lockedTarget, spitAng, spitBellyNames, totalW, isMega);
 
     // 清空肚子
     var swallowedCount = p.belly.length;
@@ -1669,25 +2609,24 @@
     sfxSpit(isMega);
 
     if (isMega) {
-      addFloatText(p.x, p.y - p.radius - 18, recipe.hasMerged ? '合体大招!' : '招牌大招!', '#EA580C', 15);
-      fireSingleSalvo(recipe, baseDmgTotal, true, state.stats.lastSpitId, totalW);
+      addPlayerStatusText(recipe.hasMerged ? '合体大招!' : '招牌大招!', '#EA580C', 13);
+      fireSingleSalvo(recipe, baseDmgTotal, true, state.stats.lastSpitId, totalW, spitAng);
       triggerShake(CONFIG.juice.shakeHeavy);
     } else {
-      // 小东西喷一串！按总重量决定连发波数（如重 10 喷 5 波连射或按实体发数，既保证爽快机枪感又让总伤害精准等于 baseDmgTotal）
+      // 小东西喷一串！后续每一发在吐出时实时重新瞄准目标，中途自己动或目标动也照样打过去
       var shots = clamp(Math.round(totalW / 2), 1, 8);
       if (swallowedCount >= 4 && shots < 4) shots = Math.min(swallowedCount, 6);
       var dmgPerShot = baseDmgTotal / shots;
       var wPerShot = totalW / shots;
-      // 第一发立即喷出，后续排进连发队列（锁定松手那一刻的瞄准角，松手后立刻走位不会把后几发带歪）
-      var lockedAng = p.aimAngle;
-      fireSingleSalvo(recipe, dmgPerShot, false, state.stats.lastSpitId, wPerShot, lockedAng);
+      var lockedUid = lockedTarget ? lockedTarget.uid : null;
+      fireSingleSalvo(recipe, dmgPerShot, false, state.stats.lastSpitId, wPerShot, spitAng);
       for (var s = 1; s < shots; s++) {
         state.spitQueue.push({
           recipe: recipe,
           damage: dmgPerShot,
           spitId: state.stats.lastSpitId,
           weightShare: wPerShot,
-          aimAngle: lockedAng
+          targetUid: lockedUid
         });
       }
       state.spitTimer = CONFIG.weightDamage.rapidInterval;
@@ -2278,6 +3217,7 @@
           target.burnTimer = Math.max(target.burnTimer || 0, 2.8);
           target.burnTick = Math.min(target.burnTick || 0.4, 0.4);
           target.burnDmgPool = (target.burnDmgPool || 0) + budgetDmg * 0.95;
+          if (spitId) target.burnSpitId = spitId;
         }
       } else if (eff === 'ice' && target && target.kind !== 'prop') {
         target.freezeTimer = Math.max(target.freezeTimer || 0, 2.6);
@@ -2457,18 +3397,106 @@
     });
   }
 
-  function addFloatText(x, y, text, color, size) {
+  function addPlayerStatusText(text, color, size) {
+    // 主角自身提示单槽替换，始终避开主角机身且绝不两层叠字
+    var p = state.player;
+    var fSize = size || 13;
+    var safeTop = CONFIG.wallThickness + 28;
+    var y = p.y - p.radius - 34;
+    if (y < safeTop) {
+      y = p.y + p.radius + 36;
+    }
+    var x = clamp(p.x, CONFIG.wallThickness + 56, CONFIG.roomWidth - CONFIG.wallThickness - 56);
+    for (var i = state.floatTexts.length - 1; i >= 0; i--) {
+      if (state.floatTexts[i].kind === 'playerStatus') {
+        state.floatTexts.splice(i, 1);
+      }
+    }
     if (state.floatTexts.length >= CONFIG.limits.maxFloatTexts) {
       state.floatTexts.shift();
     }
     state.floatTexts.push({
+      kind: 'playerStatus',
+      targetUid: null,
+      dmgSum: 0,
       x: x, y: y,
-      vy: -42,
+      vy: -22,
       text: text,
       color: color || '#3D2C2E',
-      size: size || 13,
+      size: fSize,
+      life: 0.78,
+      maxLife: 0.78
+    });
+  }
+
+  function addFloatText(x, y, text, color, size) {
+    // 防止同位置同类状态飘字叠成一团
+    var fSize = size || 13;
+    var minGap = Math.max(22, fSize + 8);
+    for (var i = state.floatTexts.length - 1; i >= 0; i--) {
+      var prev = state.floatTexts[i];
+      if (prev.kind === 'dmg') continue;
+      if (prev.text === text && dist(prev.x, prev.y, x, y) < 42) {
+        prev.x = x;
+        prev.y = y;
+        prev.life = 0.72;
+        return;
+      }
+      if (Math.abs(prev.x - x) < 52 && Math.abs(prev.y - y) < minGap) {
+        y -= minGap;
+      }
+    }
+    if (state.floatTexts.length >= CONFIG.limits.maxFloatTexts) {
+      state.floatTexts.shift();
+    }
+    state.floatTexts.push({
+      kind: 'status',
+      targetUid: null,
+      dmgSum: 0,
+      x: x, y: y,
+      vy: -36,
+      text: text,
+      color: color || '#3D2C2E',
+      size: fSize,
       life: 0.72,
       maxLife: 0.72
+    });
+  }
+
+  function addDamageFloatText(target, dmg, tier) {
+    if (!target || dmg <= 0) return;
+    var tx = target.x;
+    var ty = target.y - target.radius - 12;
+    for (var i = state.floatTexts.length - 1; i >= 0; i--) {
+      var ft = state.floatTexts[i];
+      if (ft.kind === 'dmg' && ft.targetUid === target.uid) {
+        ft.dmgSum = round1(ft.dmgSum + dmg);
+        ft.text = '-' + ft.dmgSum;
+        ft.x = tx;
+        ft.y = Math.min(ft.y, ty);
+        ft.life = 0.62;
+        ft.maxLife = 0.62;
+        if (tier === 'heavy') {
+          ft.color = '#DC2626';
+          ft.size = 15;
+        }
+        return;
+      }
+    }
+    if (state.floatTexts.length >= CONFIG.limits.maxFloatTexts) {
+      state.floatTexts.shift();
+    }
+    state.floatTexts.push({
+      kind: 'dmg',
+      targetUid: target.uid,
+      dmgSum: round1(dmg),
+      x: tx, y: ty,
+      vy: -24,
+      text: '-' + round1(dmg),
+      color: tier === 'heavy' ? '#DC2626' : '#EA580C',
+      size: tier === 'heavy' ? 15 : 12,
+      life: 0.62,
+      maxLife: 0.62
     });
   }
 
@@ -2485,21 +3513,28 @@
     }
   }
 
-  function damageEntity(target, rawDmg, hitAng, tier, countToSpit, spitId, fromBossCrash) {
+  function damageEntity(target, rawDmg, hitAng, tier, countToSpit, spitId, fromBossCrash, logSpitId) {
     if (!target || target.weight <= 0) return;
     var dmg = Math.max(0.1, rawDmg);
     // 霜冻目标吃破冰增伤 +32%
     if (target.freezeTimer > 0 && target.kind !== 'prop') {
       dmg *= 1.32;
     }
-    var prevFloor = Math.floor(target.weight);
-    var applied = Math.min(target.weight, dmg);
-    target.weight = Math.max(0, round1(target.weight - dmg));
+    var prevWeight = target.weight;
+    var prevFloor = Math.floor(prevWeight);
+    var applied = Math.min(prevWeight, dmg);
+    target.weight = Math.max(0, round1(prevWeight - dmg));
     var newFloor = Math.floor(target.weight);
 
     state.stats.totalDamage = round1(state.stats.totalDamage + applied);
     if (countToSpit && spitId === state.stats.lastSpitId) {
       state.stats.lastSpitDamage = round1(state.stats.lastSpitDamage + applied);
+    }
+    var killedForLog = (target.kind !== 'boss' && target.weight <= 0.05);
+    var logRemWeight = (target.kind === 'boss' && target.weight < 1) ? 1 : target.weight;
+    var logApplied = round1(Math.max(0, prevWeight - logRemWeight));
+    if (!fromBossCrash) {
+      logDamageHit(target, logApplied, killedForLog, spitId || logSpitId, logRemWeight);
     }
 
     // 樱井第 0 帧反馈：受击闪白 + 挤压变形 + 横抖 + 命中亮芯 + 顿帧 + 短音
@@ -2519,7 +3554,7 @@
     var hy = target.y - Math.sin(hitAng) * (target.radius * 0.55);
     addRing(hx, hy, 4, tier === 'heavy' ? 32 : 20, '#FFFFFF', 0.16, 3);
     spawnParticles(hx, hy, '#FEF08A', tier === 'heavy' ? 8 : 4, 145, hitAng + Math.PI, 1.3);
-    addFloatText(target.x + randRange(-10, 10), target.y - target.radius - 4, '-' + round1(dmg), tier === 'heavy' ? '#DC2626' : '#EA580C', tier === 'heavy' ? 15 : 12);
+    addDamageFloatText(target, dmg, tier);
 
     if (tier === 'heavy') {
       triggerHitStop(CONFIG.juice.hitStopHeavy);
@@ -2563,6 +3598,7 @@
       target.radius = CONFIG.boss.minRadius + (CONFIG.boss.maxRadius - CONFIG.boss.minRadius) * Math.sqrt(bRatio);
       if (target.weight <= state.player.bellyMax && target.aiState !== 'vulnerable') {
         target.aiState = 'vulnerable';
+        logBossVulnerable(target.weight, state.player.bellyMax);
         addFloatText(target.x, target.y - target.radius - 18, '变轻了! 一口吞掉BOSS!', '#16A34A', 16);
         addRing(target.x, target.y, target.radius, target.radius + 60, '#22C55E', 0.5, 5);
       }
@@ -2601,7 +3637,7 @@
     return lb;
   }
 
-  function hitPlayer(fromX, fromY, hitLoss) {
+  function hitPlayer(fromX, fromY, hitLoss, sourceLabel) {
     var p = state.player;
     if (state.mode !== 'playing') return;
     if (p.invulnTimer > 0 || state.graceTimer > 0) return;
@@ -2623,8 +3659,10 @@
       state.stats.hitsOnBelly++;
       p.invulnTimer = CONFIG.player.bellyHitInvuln;
       var dropCount = Math.max(1, Math.ceil(p.belly.length * CONFIG.player.hitDropRatio));
+      var droppedLogList = [];
       for (var i = 0; i < dropCount && p.belly.length > 0; i++) {
         var dropped = p.belly.pop();
+        droppedLogList.push(getBellyItemLogName(dropped) + '(' + round1(dropped.weight) + ')');
         var da = ang + randRange(-1.2, 1.2);
         var sp = randRange(130, 220);
         if (dropped.kind === 'monster') {
@@ -2639,7 +3677,8 @@
         }
       }
       recomputeBelly();
-      addFloatText(p.x, p.y - p.radius - 16, '撞掉肚里货!', '#D97706', 15);
+      logPlayerHitBelly(sourceLabel, droppedLogList);
+      addPlayerStatusText('撞掉肚里货!', '#D97706', 13);
       addRing(p.x, p.y, p.radius, p.radius + 54, '#F59E0B', 0.32, 4);
       return;
     }
@@ -2662,6 +3701,7 @@
       }
     }
     state.hudDirty = true;
+    logPlayerHitBody(sourceLabel, detachedNames, loss);
 
     spawnParticles(p.x, p.y, '#F5B700', 10 + loss * 3, 190, ang, 1.8);
     addRing(p.x, p.y, p.radius, p.radius + 56, '#E63946', 0.35, 5);
@@ -2675,21 +3715,30 @@
     var tip = loss >= 3
       ? ('卸掉' + loss + '件! 体重-' + loss)
       : ('掉' + (detachedNames[0] || '零件') + '! 快吸回');
-    addFloatText(p.x, p.y - p.radius - 16, tip, '#DC2626', 15);
+    addPlayerStatusText(tip, '#DC2626', 13);
   }
 
   /* =========================================================================
-   * 吸气与吞噬系统（可吸回零件、杂物、小怪、大怪、敌弹、回吸自弹、处决 BOSS）
+   * 吸气与吞噬系统（360度身边一圈自动吸，不分朝向，近的先吸进来）
    * ========================================================================= */
-  function isInInhaleCone(p, tx, ty, extraDist) {
-    var dx = tx - p.x;
-    var dy = ty - p.y;
-    var d = Math.sqrt(dx * dx + dy * dy);
-    var range = CONFIG.player.inhaleRange + (extraDist || 0);
-    if (d > range) return false;
-    if (d < p.radius + 6) return true;
-    var ang = Math.atan2(dy, dx);
-    return Math.abs(angleDiff(p.aimAngle, ang)) <= CONFIG.player.inhaleHalfAngle;
+  function canEntityBeSuckedNow(entity) {
+    var p = state.player;
+    var remCap = round1(p.bellyMax - p.bellyWeight);
+    if (hasGiantInBelly() || remCap <= 0.001) return false;
+    if (!entity || entity.weight <= 0) return false;
+    if (entity.kind === 'boss') {
+      return entity.weight <= remCap + 0.001;
+    }
+    if (entity.kind === 'monster') {
+      var isGiantM = !!entity.isBig && isGiantWeight(entity.weight);
+      return entity.weight <= remCap + 0.001 && (!isGiantM || p.belly.length === 0);
+    }
+    if (entity.kind === 'prop') {
+      var isGiantP = entity.propType === 'vault' && isGiantWeight(entity.weight);
+      return entity.weight <= remCap + 0.001 && (!isGiantP || p.belly.length === 0);
+    }
+    // 敌弹
+    return (entity.weight || 1) <= remCap + 0.001;
   }
 
   function updateInhale(dt) {
@@ -2697,8 +3746,8 @@
     clearAllPullFlags();
     if (!p.inhaling) return;
 
-    var mouthX = p.x + Math.cos(p.aimAngle) * (p.radius * 0.75);
-    var mouthY = p.y + Math.sin(p.aimAngle) * (p.radius * 0.75);
+    var suckR = CONFIG.player.inhaleRadius;
+    var epSuckR = CONFIG.player.enemyProjSuckRadius;
 
     // 0. 优先吸回自己撞掉的机甲零件（不占肚量，即使满肚也能立刻装回补体重！）
     var limbSnap = state.limbs.slice();
@@ -2706,17 +3755,18 @@
       var lb = limbSnap[li];
       if (!lb || state.limbs.indexOf(lb) < 0) continue;
       if (lb.pickupDelay > 0) continue;
-      if (!isInInhaleCone(p, lb.x, lb.y, lb.radius + 20)) continue;
+      var ld = dist(p.x, p.y, lb.x, lb.y);
+      if (ld > suckR + lb.radius + 16) continue;
       lb.beingPulled = true;
-      var la = Math.atan2(mouthY - lb.y, mouthX - lb.x);
-      lb.vx += Math.cos(la) * 560 * dt * 3.2;
-      lb.vy += Math.sin(la) * 560 * dt * 3.2;
-      if (dist(mouthX, mouthY, lb.x, lb.y) <= CONFIG.player.swallowDist + lb.radius * 0.75) {
+      var la = Math.atan2(p.y - lb.y, p.x - lb.x);
+      var lPull = 560 + Math.max(0, suckR - ld) * 3.0;
+      lb.vx += Math.cos(la) * lPull * dt * 3.2;
+      lb.vy += Math.sin(la) * lPull * dt * 3.2;
+      if (ld <= CONFIG.player.swallowDist + lb.radius * 0.75) {
         if (removeFromArray(state.limbs, lb)) {
           if (!p.parts[lb.partId]) {
             p.parts[lb.partId] = true;
           } else {
-            // 万一该位已装回，补回第一个缺失零件
             for (var k = 0; k < CONFIG.mechaParts.length; k++) {
               if (!p.parts[CONFIG.mechaParts[k].id]) {
                 p.parts[CONFIG.mechaParts[k].id] = true;
@@ -2727,11 +3777,12 @@
           p.bodyWeight = Math.min(p.maxBodyWeight, p.bodyWeight + lb.weight);
           state.stats.limbsRecovered++;
           state.hudDirty = true;
+          logLimbRecover(lb.label, lb.weight);
           p.squashX = 1.26;
           p.squashY = 0.78;
           sfxMerge();
           addRing(p.x, p.y, p.radius * 0.7, p.radius + 36, '#14B8A6', 0.3, 4);
-          addFloatText(p.x, p.y - p.radius - 14, '+' + lb.weight + ' ' + lb.label + '装回!', '#0F766E', 14);
+          addPlayerStatusText('+' + lb.weight + ' ' + lb.label + '装回!', '#0F766E', 13);
         }
       }
     }
@@ -2748,15 +3799,14 @@
     // 1. 优先检查能否一口吞掉 BOSS！
     if (state.boss) {
       var b = state.boss;
-      if (isInInhaleCone(p, b.x, b.y, b.radius + 16)) {
+      var bd = dist(p.x, p.y, b.x, b.y);
+      if (bd <= suckR + b.radius + 14) {
         if (b.weight <= remCap + 0.001) {
           b.beingPulled = true;
-          var bd = dist(mouthX, mouthY, b.x, b.y);
-          var pullAng = Math.atan2(mouthY - b.y, mouthX - b.x);
+          var pullAng = Math.atan2(p.y - b.y, p.x - b.x);
           b.x += Math.cos(pullAng) * 260 * dt;
           b.y += Math.sin(pullAng) * 260 * dt;
           if (bd < p.radius + b.radius * 0.55) {
-            // 一口吞掉 BOSS！进入处决吞咽演出
             startBossSwallow();
             return;
           }
@@ -2766,146 +3816,170 @@
       }
     }
 
-    // 2. 吸敌人/BOSS 吐出来的弹药（只加重量和发数，不占特色怪配方！正面较窄吸口可吸，侧后方会被打中）
-    var epSnap = state.enemyProjs.slice();
-    for (var ei = 0; ei < epSnap.length; ei++) {
-      var ep = epSnap[ei];
-      if (!ep || state.enemyProjs.indexOf(ep) < 0) continue;
-      if (hasGiantInBelly() || remCap <= 0.001) break;
-      var epDx = ep.x - p.x, epDy = ep.y - p.y;
-      var epDist = Math.sqrt(epDx * epDx + epDy * epDy);
-      if (epDist > CONFIG.player.inhaleRange * 0.82 + ep.radius) continue;
-      if (epDist >= p.radius + 10 && Math.abs(angleDiff(p.aimAngle, Math.atan2(epDy, epDx))) > 0.52) continue;
-      if (ep.weight <= remCap + 0.001) {
-        var eAng = Math.atan2(mouthY - ep.y, mouthX - ep.x);
-        ep.vx = Math.cos(eAng) * 440;
-        ep.vy = Math.sin(eAng) * 440;
-        if (dist(mouthX, mouthY, ep.x, ep.y) <= CONFIG.player.swallowDist + ep.radius * 0.5) {
-          var entry = {
-            uid: nextUid++, kind: 'ammo', monsterId: null,
-            weight: ep.weight, isBig: false, isGiant: false, isMerged: false,
-            color: ep.color || '#F97316', reabsorbBonus: 1, fromBossCrash: false
-          };
-          if (addToBelly(entry, true)) {
-            removeFromArray(state.enemyProjs, ep);
-            state.stats.enemyProjSwallowed++;
-            swallowedAny = true;
-            remCap = round1(p.bellyMax - p.bellyWeight);
-            addFloatText(p.x, p.y - p.radius - 10, '吸了敌弹!', '#0284C7', 12);
-          }
+    // 2. 收集身边一圈所有可吸物体，严格按距主角边缘由近到远排序（近的先吸进来！）
+    var candidates = [];
+
+    for (var ei = 0; ei < state.enemyProjs.length; ei++) {
+      var ep = state.enemyProjs[ei];
+      var ed = dist(p.x, p.y, ep.x, ep.y);
+      if (ed <= epSuckR + ep.radius) {
+        candidates.push({ type: 'enemyProj', obj: ep, d: ed, edgeD: Math.max(0, ed - ep.radius) });
+      }
+    }
+
+    if (state.items.reabsorb > 0) {
+      for (var pi = 0; pi < state.playerProjs.length; pi++) {
+        var pp = state.playerProjs[pi];
+        if (pp.age < 0.22) continue;
+        var pd = dist(p.x, p.y, pp.x, pp.y);
+        if (pd <= suckR + pp.radius + 16) {
+          candidates.push({ type: 'reabsorb', obj: pp, d: pd, edgeD: Math.max(0, pd - pp.radius) });
         }
       }
     }
 
-    // 3. 回吸魔罐道具：把喷出去的自己弹药吸回来再喷！
-    if (state.items.reabsorb > 0 && !hasGiantInBelly() && remCap > 0.001) {
-      var ppSnap = state.playerProjs.slice();
-      for (var pi = 0; pi < ppSnap.length; pi++) {
-        var pp = ppSnap[pi];
-        if (!pp || state.playerProjs.indexOf(pp) < 0) continue;
-        if (hasGiantInBelly() || remCap <= 0.001) break;
-        if (pp.age < 0.22) continue;
-        if (!isInInhaleCone(p, pp.x, pp.y, pp.radius + 20)) continue;
-        var wCost = Math.min(pp.weightVal || 1, Math.max(1, Math.floor(remCap)));
+    for (var mi = 0; mi < state.monsters.length; mi++) {
+      var m = state.monsters[mi];
+      if (m.pickupDelay > 0) continue;
+      var md = dist(p.x, p.y, m.x, m.y);
+      if (md <= suckR + m.radius + 10) {
+        candidates.push({ type: 'monster', obj: m, d: md, edgeD: Math.max(0, md - m.radius) });
+      }
+    }
+
+    for (var ri = 0; ri < state.props.length; ri++) {
+      var pr = state.props[ri];
+      if (pr.pickupDelay > 0) continue;
+      var rd = dist(p.x, p.y, pr.x, pr.y);
+      if (rd <= suckR + pr.radius + 6) {
+        candidates.push({ type: 'prop', obj: pr, d: rd, edgeD: Math.max(0, rd - pr.radius) });
+      }
+    }
+
+    // 由近到远排序，保证走近哪只怪就先吞哪只
+    candidates.sort(function (a, b) {
+      return a.edgeD - b.edgeD;
+    });
+
+    for (var ci = 0; ci < candidates.length; ci++) {
+      if (hasGiantInBelly() || remCap <= 0.001) break;
+      var c = candidates[ci];
+      var obj = c.obj;
+
+      if (c.type === 'enemyProj') {
+        if (state.enemyProjs.indexOf(obj) < 0) continue;
+        if (obj.weight <= remCap + 0.001) {
+          obj.beingPulled = true;
+          var eAng = Math.atan2(p.y - obj.y, p.x - obj.x);
+          var eSpd = 380 + Math.max(0, epSuckR - c.d) * 2.2;
+          obj.vx = Math.cos(eAng) * eSpd;
+          obj.vy = Math.sin(eAng) * eSpd;
+          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.55) {
+            var epLogName = (obj.monsterId && CONFIG.monsters[obj.monsterId]) ? (CONFIG.monsters[obj.monsterId].name + '敌弹') : 'BOSS敌弹';
+            var entry = {
+              uid: nextUid++, kind: 'ammo', monsterId: null, logName: epLogName,
+              weight: obj.weight, isBig: false, isGiant: false, isMerged: false,
+              color: '#F43F5E', reabsorbBonus: 1, fromBossCrash: false
+            };
+            if (addToBelly(entry, true)) {
+              removeFromArray(state.enemyProjs, obj);
+              state.stats.enemyProjSwallowed++;
+              swallowedAny = true;
+              remCap = round1(p.bellyMax - p.bellyWeight);
+            }
+          }
+        }
+      } else if (c.type === 'reabsorb') {
+        if (state.playerProjs.indexOf(obj) < 0) continue;
+        var wCost = Math.min(obj.weightVal || 1, Math.max(1, Math.floor(remCap)));
         if (wCost <= remCap + 0.001) {
-          var pAng = Math.atan2(mouthY - pp.y, mouthX - pp.x);
-          pp.vx += Math.cos(pAng) * 950 * dt;
-          pp.vy += Math.sin(pAng) * 950 * dt;
-          if (dist(mouthX, mouthY, pp.x, pp.y) <= CONFIG.player.swallowDist + pp.radius * 0.6) {
+          var pAng = Math.atan2(p.y - obj.y, p.x - obj.x);
+          obj.vx += Math.cos(pAng) * 950 * dt;
+          obj.vy += Math.sin(pAng) * 950 * dt;
+          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.6) {
             var nextBonus = Math.min(3.0, 1 + 0.25 * state.items.reabsorb);
-            var reEntry = pp.shapeId ? {
-              uid: nextUid++, kind: 'monster', monsterId: pp.shapeId,
+            var reLogName = '回吸·' + (obj.shapeId && CONFIG.monsters[obj.shapeId] ? CONFIG.monsters[obj.shapeId].name : '杂物');
+            var reEntry = obj.shapeId ? {
+              uid: nextUid++, kind: 'monster', monsterId: obj.shapeId, logName: reLogName,
               weight: wCost, isBig: false, isGiant: false, isMerged: false,
-              color: CONFIG.monsters[pp.shapeId].color, reabsorbBonus: nextBonus, fromBossCrash: false
+              color: CONFIG.monsters[obj.shapeId].color, reabsorbBonus: nextBonus, fromBossCrash: false
             } : {
-              uid: nextUid++, kind: 'prop', monsterId: null,
+              uid: nextUid++, kind: 'prop', monsterId: null, logName: reLogName,
               weight: wCost, isBig: false, isGiant: false, isMerged: false,
               color: '#D4A373', reabsorbBonus: nextBonus, fromBossCrash: false
             };
             if (addToBelly(reEntry, true)) {
-              removeFromArray(state.playerProjs, pp);
+              removeFromArray(state.playerProjs, obj);
               state.stats.reabsorbCount++;
               swallowedAny = true;
               remCap = round1(p.bellyMax - p.bellyWeight);
-              addFloatText(p.x, p.y - p.radius - 12, '回吸增伤!', '#7C3AED', 12);
+              addPlayerStatusText('回吸增伤!', '#7C3AED', 12);
             }
           }
         }
-      }
-    }
-
-    // 4. 优先吸小怪与大怪（怪优先于碎块杂物，避免奔向目标怪时被地上碎块挤满最后 2 点肚量）
-    var monSnap = state.monsters.slice();
-    for (var mi = 0; mi < monSnap.length; mi++) {
-      var m = monSnap[mi];
-      if (!m || state.monsters.indexOf(m) < 0) continue;
-      if (hasGiantInBelly() || remCap <= 0.001) break;
-      if (m.pickupDelay > 0) continue;
-      if (!isInInhaleCone(p, m.x, m.y, m.radius + 14)) continue;
-      var isGiantM = !!m.isBig && isGiantWeight(m.weight);
-      if (m.weight <= remCap + 0.001 && (!isGiantM || p.belly.length === 0)) {
-        m.beingPulled = true;
-        var isHeavyM = isGiantM || m.weight >= CONFIG.player.bellyMax * 0.7;
-        var pullM = CONFIG.player.inhalePullBase * (isHeavyM ? CONFIG.player.heavyPullFactor : CONFIG.player.monsterPullFactor);
-        var ma = Math.atan2(mouthY - m.y, mouthX - m.x);
-        m.vx += Math.cos(ma) * pullM * dt * 3.0;
-        m.vy += Math.sin(ma) * pullM * dt * 3.0;
-        if (isHeavyM) m.jitter = 0.08;
-        if (dist(mouthX, mouthY, m.x, m.y) <= CONFIG.player.swallowDist + m.radius * 0.45) {
-          if (addToBelly({
-            uid: nextUid++, kind: 'monster', monsterId: m.monsterId,
-            weight: m.weight, isBig: isHeavyM, isGiant: isGiantM, isMerged: false,
-            color: CONFIG.monsters[m.monsterId].color, reabsorbBonus: 1,
-            fromBossCrash: !!m.fromBossCrash,
-            crashCountedSwallow: true
-          }, true)) {
-            removeFromArray(state.monsters, m);
-            if (m.fromBossCrash && !m.crashCountedSwallow) state.stats.bossCrashCrumbsSwallowed++;
-            swallowedAny = true;
-            remCap = round1(p.bellyMax - p.bellyWeight);
+      } else if (c.type === 'monster') {
+        if (state.monsters.indexOf(obj) < 0) continue;
+        var isGiantM = !!obj.isBig && isGiantWeight(obj.weight);
+        if (obj.weight <= remCap + 0.001 && (!isGiantM || p.belly.length === 0)) {
+          obj.beingPulled = true;
+          var isHeavyM = isGiantM || obj.weight >= CONFIG.player.bellyMax * 0.7;
+          var proxM = Math.max(0, suckR - c.d);
+          var pullM = CONFIG.player.inhalePullBase * (isHeavyM ? CONFIG.player.heavyPullFactor : CONFIG.player.monsterPullFactor) + proxM * (isHeavyM ? 1.1 : 3.2);
+          var ma = Math.atan2(p.y - obj.y, p.x - obj.x);
+          // 适度衰减切向惯性，让近处目标更干脆地被吸进肚子
+          obj.vx = obj.vx * Math.pow(0.08, dt) + Math.cos(ma) * pullM * dt * 2.4;
+          obj.vy = obj.vy * Math.pow(0.08, dt) + Math.sin(ma) * pullM * dt * 2.4;
+          if (isHeavyM) obj.jitter = 0.08;
+          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.45) {
+            var mLogName = (obj.isBig ? '大' : '') + obj.name;
+            if (addToBelly({
+              uid: nextUid++, kind: 'monster', monsterId: obj.monsterId, logName: mLogName,
+              weight: obj.weight, isBig: isHeavyM, isGiant: isGiantM, isMerged: false,
+              color: CONFIG.monsters[obj.monsterId].color, reabsorbBonus: 1,
+              fromBossCrash: !!obj.fromBossCrash,
+              crashCountedSwallow: true
+            }, true)) {
+              removeFromArray(state.monsters, obj);
+              if (obj.fromBossCrash && !obj.crashCountedSwallow) state.stats.bossCrashCrumbsSwallowed++;
+              swallowedAny = true;
+              remCap = round1(p.bellyMax - p.bellyWeight);
+            }
           }
+        } else {
+          obj.tooHeavyFlash = 0.14;
         }
-      } else {
-        m.tooHeavyFlash = 0.14;
-      }
-    }
-
-    // 5. 吸场景杂物与碎块（快照遍历 + 对象精确删除；巨大杂物需空肚独占）
-    var propSnap = state.props.slice();
-    for (var ri = 0; ri < propSnap.length; ri++) {
-      var pr = propSnap[ri];
-      if (!pr || state.props.indexOf(pr) < 0) continue;
-      if (hasGiantInBelly() || remCap <= 0.001) break;
-      if (pr.pickupDelay > 0) continue;
-      if (!isInInhaleCone(p, pr.x, pr.y, pr.radius + 6)) continue;
-      var isGiantP = pr.propType === 'vault' && isGiantWeight(pr.weight);
-      if (pr.weight <= remCap + 0.001 && (!isGiantP || p.belly.length === 0)) {
-        pr.beingPulled = true;
-        var isHeavyP = isGiantP || pr.weight >= CONFIG.player.bellyMax * 0.7;
-        var pullP = CONFIG.player.inhalePullBase * (isHeavyP ? CONFIG.player.heavyPullFactor : 1.0);
-        var pa = Math.atan2(mouthY - pr.y, mouthX - pr.x);
-        pr.vx += Math.cos(pa) * pullP * dt * 3.1;
-        pr.vy += Math.sin(pa) * pullP * dt * 3.1;
-        if (isHeavyP) pr.jitter = 0.08;
-        if (dist(mouthX, mouthY, pr.x, pr.y) <= CONFIG.player.swallowDist + pr.radius * 0.45) {
-          if (addToBelly({
-            uid: nextUid++, kind: 'prop', monsterId: null,
-            weight: pr.weight, isBig: isHeavyP, isGiant: isGiantP, isMerged: false, color: pr.color, reabsorbBonus: 1,
-            fromBossCrash: !!pr.fromBossCrash,
-            crashCountedSwallow: true
-          }, true)) {
-            removeFromArray(state.props, pr);
-            if (pr.fromBossCrash && !pr.crashCountedSwallow) state.stats.bossCrashCrumbsSwallowed++;
-            swallowedAny = true;
-            remCap = round1(p.bellyMax - p.bellyWeight);
+      } else if (c.type === 'prop') {
+        if (state.props.indexOf(obj) < 0) continue;
+        var isGiantP = obj.propType === 'vault' && isGiantWeight(obj.weight);
+        if (obj.weight <= remCap + 0.001 && (!isGiantP || p.belly.length === 0)) {
+          obj.beingPulled = true;
+          var isHeavyP = isGiantP || obj.weight >= CONFIG.player.bellyMax * 0.7;
+          var proxP = Math.max(0, suckR - c.d);
+          var pullP = CONFIG.player.inhalePullBase * (isHeavyP ? CONFIG.player.heavyPullFactor : 1.0) + proxP * (isHeavyP ? 1.1 : 3.2);
+          var pa = Math.atan2(p.y - obj.y, p.x - obj.x);
+          obj.vx = obj.vx * Math.pow(0.08, dt) + Math.cos(pa) * pullP * dt * 2.5;
+          obj.vy = obj.vy * Math.pow(0.08, dt) + Math.sin(pa) * pullP * dt * 2.5;
+          if (isHeavyP) obj.jitter = 0.08;
+          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.45) {
+            var prLogName = obj.name || '杂物';
+            if (addToBelly({
+              uid: nextUid++, kind: 'prop', monsterId: null, logName: prLogName,
+              weight: obj.weight, isBig: isHeavyP, isGiant: isGiantP, isMerged: false, color: obj.color, reabsorbBonus: 1,
+              fromBossCrash: !!obj.fromBossCrash,
+              crashCountedSwallow: true
+            }, true)) {
+              removeFromArray(state.props, obj);
+              if (obj.fromBossCrash && !obj.crashCountedSwallow) state.stats.bossCrashCrumbsSwallowed++;
+              swallowedAny = true;
+              remCap = round1(p.bellyMax - p.bellyWeight);
+            }
           }
+        } else {
+          obj.tooHeavyFlash = 0.14;
         }
-      } else {
-        pr.tooHeavyFlash = 0.14;
       }
     }
 
-    // 全部吸气遍历结束后再统一结算饱嗝冲击，杜绝遍历中删改数组导致崩溃或删错对象
     if (swallowedAny) {
       tryTriggerBurp();
     }
@@ -2917,6 +3991,7 @@
     if (state.stats.bossStartTime !== null) {
       state.stats.bossDuration = round1(state.elapsed - state.stats.bossStartTime);
     }
+    logBossSwallowEvent(b.weight);
     state.bossSwallowAnim = {
       timer: 0,
       duration: 0.75,
@@ -2926,8 +4001,7 @@
       bossWeight: b.weight
     };
     state.boss = null;
-    p.inhaling = false;
-    state.input.active = false;
+    cancelHeldPointer();
     p.squashX = 1.48;
     p.squashY = 1.48;
     triggerHitStop(CONFIG.juice.hitStopBossSwallow);
@@ -2978,6 +4052,7 @@
     }
 
     updatePlayer(dt);
+    updateAutoAim();
     updateInhale(dt);
     updateSpitQueue(dt);
     updateProps(dt);
@@ -2987,6 +4062,7 @@
     updatePlayerProjs(dt);
     updateEnemyProjs(dt);
     updateHazards(dt);
+    updateAutoAim();
     updateEffectsOnly(dt);
     checkWaveProgression(dt);
   }
@@ -3007,11 +4083,10 @@
 
     if (inp.active) {
       p.inhaling = true;
-      if (inp.mag > 0.08) {
+      if (inp.mag > 0.01) {
         var sp = CONFIG.player.moveSpeed * Math.min(1, inp.mag);
         p.vx = inp.dirX * sp;
         p.vy = inp.dirY * sp;
-        p.aimAngle = Math.atan2(inp.dirY, inp.dirX);
         p.walkCycle += dt * (8 + 6 * inp.mag);
       } else {
         p.vx *= Math.pow(0.01, dt);
@@ -3045,6 +4120,7 @@
       if (lb.life <= 0) {
         removeFromArray(state.limbs, lb);
         state.stats.limbsExpired++;
+        logLimbExpire(lb.label);
         spawnParticles(lb.x, lb.y, '#94A3B8', 7, 110, 0, Math.PI * 2);
         addFloatText(lb.x, lb.y - 10, lb.label + '报废', '#64748B', 11);
         continue;
@@ -3072,7 +4148,12 @@
     state.spitTimer -= dt;
     if (state.spitTimer <= 0) {
       var next = state.spitQueue.shift();
-      fireSingleSalvo(next.recipe, next.damage, false, next.spitId, next.weightShare, next.aimAngle);
+      var target = findTargetByUid(next.targetUid) || updateAutoAim();
+      var liveAng = target
+        ? Math.atan2(target.y - state.player.y, target.x - state.player.x)
+        : state.player.aimAngle;
+      if (target) state.player.aimAngle = liveAng;
+      fireSingleSalvo(next.recipe, next.damage, false, next.spitId, next.weightShare, liveAng);
       sfxSpit(false);
       state.player.squashX = 0.86;
       state.player.squashY = 1.15;
@@ -3137,7 +4218,7 @@
           var burnAmt = m.burnDmgPool > 0 ? Math.min(m.burnDmgPool, Math.max(0.35, m.burnDmgPool * 0.38)) : 0.35;
           m.burnDmgPool = Math.max(0, round1((m.burnDmgPool || 0) - burnAmt));
           spawnParticles(m.x, m.y - m.radius * 0.5, '#FF6B35', 3, 60, -Math.PI / 2, 1.0);
-          damageEntity(m, burnAmt, -Math.PI / 2, 'light', false);
+          damageEntity(m, burnAmt, -Math.PI / 2, 'light', false, null, false, m.burnSpitId);
           if (state.monsters.indexOf(m) < 0) continue;
           if (m.burnDmgPool <= 0.05) m.burnTimer = Math.min(m.burnTimer, 0.4);
         }
@@ -3190,7 +4271,7 @@
       // 撞主角（正在被吸进嘴里且装得下时不伤主角，装不下或没吸时撞伤主角：小怪掉 1 体重）
       if (!m.beingPulled && m.pickupDelay <= 0) {
         if (dist(p.x, p.y, m.x, m.y) < p.radius + m.radius - 4) {
-          hitPlayer(m.x, m.y, CONFIG.player.hitLossMonster);
+          hitPlayer(m.x, m.y, CONFIG.player.hitLossMonster, (m.isBig ? '大' : '') + m.name + '撞击');
         }
       }
     }
@@ -3234,7 +4315,7 @@
         var bBurn = b.burnDmgPool > 0 ? Math.min(b.burnDmgPool, Math.max(0.35, b.burnDmgPool * 0.38)) : 0.35;
         b.burnDmgPool = Math.max(0, round1((b.burnDmgPool || 0) - bBurn));
         spawnParticles(b.x, b.y - b.radius * 0.5, '#FF6B35', 4, 70, -Math.PI / 2, 1.0);
-        damageEntity(b, bBurn, -Math.PI / 2, 'light', false);
+        damageEntity(b, bBurn, -Math.PI / 2, 'light', false, null, false, b.burnSpitId);
         if (b.burnDmgPool <= 0.05) b.burnTimer = Math.min(b.burnTimer, 0.4);
       }
     }
@@ -3273,7 +4354,6 @@
         }
         b.squashX = 0.78;
         b.squashY = 1.24;
-        addFloatText(b.x, b.y - b.radius - 10, '吐弹!', '#EA580C', 13);
       }
 
       // 进入冲撞蓄力
@@ -3340,7 +4420,7 @@
 
     // 撞主角（正在被吸进嘴里时绝不撞伤主角；空肚被 BOSS 撞掉 3 体重！）
     if (!b.beingPulled && dist(p.x, p.y, b.x, b.y) < p.radius + b.radius - 6) {
-      hitPlayer(b.x, b.y, CONFIG.player.hitLossBoss);
+      hitPlayer(b.x, b.y, CONFIG.player.hitLossBoss, b.aiState === 'charge' ? '铁肚大王冲撞' : '铁肚大王撞击');
     }
   }
 
@@ -3613,13 +4693,23 @@
         continue;
       }
 
-        // 撞到主角（若主角正在正面较窄吸口吸气且肚子没满、没被巨大物独占，上面 updateInhale 会优先把它吸进肚子！）
+      // 撞到主角：按住吸且肚子里还装得下时会被吸进肚子；肚子满了或松手没吸时照样打中主角！
       if (dist(p.x, p.y, ep.x, ep.y) < p.radius + ep.radius - 2) {
-        var epFrontAng = Math.abs(angleDiff(p.aimAngle, Math.atan2(ep.y - p.y, ep.x - p.x)));
-        var canSwallowFront = p.inhaling && !hasGiantInBelly() && (p.bellyWeight + ep.weight <= p.bellyMax + 0.001) && epFrontAng <= 0.54;
-        if (!canSwallowFront) {
+        var canSwallow = p.inhaling && !hasGiantInBelly() && (p.bellyWeight + ep.weight <= p.bellyMax + 0.001);
+        if (canSwallow) {
+          var epLogName = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
+          if (addToBelly({
+            uid: nextUid++, kind: 'ammo', monsterId: null, logName: epLogName,
+            weight: ep.weight, isBig: false, isGiant: false, isMerged: false,
+            color: '#F43F5E', reabsorbBonus: 1, fromBossCrash: false
+          }, false)) {
+            removeFromArray(state.enemyProjs, ep);
+            state.stats.enemyProjSwallowed++;
+          }
+        } else {
           removeFromArray(state.enemyProjs, ep);
-          hitPlayer(ep.x, ep.y, CONFIG.player.hitLossMonster);
+          var epSrc = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
+          hitPlayer(ep.x, ep.y, CONFIG.player.hitLossMonster, epSrc);
         }
       }
     }
@@ -3648,6 +4738,7 @@
             if (h.type === 'fire_pool') {
               t.burnTimer = Math.max(t.burnTimer || 0, 1.4);
               t.burnDmgPool = Math.max(t.burnDmgPool || 0, 0.35);
+              if (h.spitId) t.burnSpitId = h.spitId;
             }
             if (h.type === 'thorns') {
               h.life = 0; // 踩爆一根地面刺
@@ -3702,7 +4793,7 @@
   /* =========================================================================
    * 道具三选一与胜负流转
    * ========================================================================= */
-  function grantItem(itemId) {
+  function grantItem(itemId, source, candidateNames) {
     if (typeof state.items[itemId] !== 'number') return;
     state.items[itemId]++;
     state.stats.itemsPicked++;
@@ -3711,6 +4802,7 @@
     var def = findItemDef(itemId);
     if (def) {
       addFloatText(state.player.x, state.player.y - 36, '获得 ' + def.name + ' Lv.' + state.items[itemId], '#6D28D9', 15);
+      logItemGranted(def.name, state.items[itemId], source || 'pick', candidateNames);
     }
     tryTriggerBurp();
     checkMergeInBelly();
@@ -3724,10 +4816,13 @@
   }
 
   function openItemPick() {
+    logWaveClear(state.wave);
     state.mode = 'item_pick';
+    // 暂停吸取与拉扯，但保留物理手指按住状态（选完道具继续按着不会断触）
     state.input.active = false;
     state.player.inhaling = false;
     clearAllPullFlags();
+    updateTouchStickVisual();
     itemOverlayTitle.textContent = state.wave === 1 ? '第 1 波清空！挑一个道具' : '第 2 波清空！准备迎战 BOSS';
 
     // 从 5 个道具里随机挑 3 个不重复的
@@ -3737,6 +4832,7 @@
       var tmp = pool[i]; pool[i] = pool[r]; pool[r] = tmp;
     }
     var picks = pool.slice(0, 3);
+    var pickNames = picks.map(function (it) { return it.name; });
 
     choiceListEl.innerHTML = '';
     for (var k = 0; k < picks.length; k++) {
@@ -3753,10 +4849,11 @@
           '</div>' +
           '<div class="choice-desc">' + item.desc + '</div>';
         btn.addEventListener('click', function () {
-          grantItem(item.id);
+          grantItem(item.id, 'pick', pickNames);
           itemOverlay.classList.remove('show');
           state.mode = 'playing';
           setupWave(state.wave + 1);
+          syncHeldPointerToState();
         });
         choiceListEl.appendChild(btn);
       })(picks[k]);
@@ -3766,12 +4863,13 @@
 
   function finishGame(isWin) {
     state.mode = isWin ? 'victory' : 'defeat';
-    state.input.active = false;
-    state.player.inhaling = false;
+    cancelHeldPointer();
     clearAllPullFlags();
     if (!isWin && state.stats.bossStartTime !== null && state.stats.bossDuration === 0) {
       state.stats.bossDuration = round1(state.elapsed - state.stats.bossStartTime);
     }
+    finalizeRunLog(isWin ? 'victory' : 'defeat');
+    clearCopyFeedback(endCopyFeedbackEl);
     endTitleEl.textContent = isWin ? '一口吞掉！大获全胜！' : '零件掉光，机体散架啦！';
     endSubEl.textContent = isWin
       ? '你把铁肚大王打轻后整个吞进了机甲肚罐！'
@@ -3789,6 +4887,11 @@
     itemOverlay.classList.remove('show');
     endOverlay.classList.remove('show');
     labOverlay.classList.remove('show');
+    logOverlay.classList.remove('show');
+    clearCopyFeedback(endCopyFeedbackEl);
+    clearCopyFeedback(logCopyFeedbackEl);
+    cancelHeldPointer();
+    startRunLog();
     state = createFreshState();
     state.mode = 'playing';
     setupWave(1);
@@ -3796,7 +4899,7 @@
   }
 
   /* =========================================================================
-   * 渲染层（高对比度可爱色块，无高开销 shadowBlur，6x CPU 降速也丝滑）
+   * 渲染层（严格层级隔离 + 敌我色/形/明度三分离，320宽与灰度下仍一眼可辨）
    * ========================================================================= */
   function render() {
     var W = CONFIG.roomWidth;
@@ -3805,24 +4908,32 @@
     ctx.scale(viewScale * viewDpr, viewScale * viewDpr);
     ctx.translate(state.shakeX, state.shakeY);
 
+    // 1. 地面与场景底层
     drawArena(W, H);
     drawHazards();
     drawProps();
-    drawLimbs();
-    drawMonsters();
-    drawBoss();
-    drawInhaleCone();
-    drawPlayer();
-    drawBossSwallowAnim();
-    drawEnemyProjs();
+    drawInhaleRing();
+    drawAimSightline();
+
+    // 2. 主角喷射物与技能特效（画在角色与敌弹下方，绝不遮盖主角、敌人和敌弹）
     drawPlayerProjs();
     drawBeams();
     drawLightnings();
     drawRings();
+
+    // 3. 角色与可交互实体层（始终清晰浮在技能之上）
+    drawLimbs();
+    drawMonsters();
+    drawBoss();
+    drawPlayer();
+    drawBossSwallowAnim();
+
+    // 4. 瞄准准星与敌弹层（敌弹永远置顶，不会被任何招式盖住）
+    drawTargetReticle();
+    drawEnemyProjs();
     drawParticles();
     drawFloatTexts();
     drawBossWeightBar(W);
-    drawTouchJoystick();
 
     ctx.restore();
 
@@ -3833,12 +4944,12 @@
   }
 
   function drawArena(W, H) {
-    // 奶油棋盘地砖
-    ctx.fillStyle = '#FFF9F0';
+    // 低对比度暖白地砖，让前景主角/怪/弹丸彻底跳出来
+    ctx.fillStyle = '#FFFBF5';
     ctx.fillRect(0, 0, W, H);
 
     var tile = 42;
-    ctx.fillStyle = '#FBF0E1';
+    ctx.fillStyle = '#F8EFE3';
     for (var y = CONFIG.wallThickness; y < H - CONFIG.wallThickness; y += tile) {
       for (var x = CONFIG.wallThickness; x < W - CONFIG.wallThickness; x += tile) {
         if (((Math.floor(x / tile) + Math.floor(y / tile)) % 2) === 0) {
@@ -3849,18 +4960,19 @@
 
     // 房间围墙（弹力墙壁道具生效时墙壁染上亮黄弹力边）
     var wt = CONFIG.wallThickness;
-    ctx.fillStyle = state.items.bounce > 0 ? '#FCD34D' : '#E5CBB0';
+    ctx.fillStyle = state.items.bounce > 0 ? '#FCD34D' : '#E8D2BA';
     ctx.fillRect(0, 0, W, wt);
     ctx.fillRect(0, H - wt, W, wt);
     ctx.fillRect(0, 0, wt, H);
     ctx.fillRect(W - wt, 0, wt, H);
 
-    ctx.strokeStyle = state.items.bounce > 0 ? '#D97706' : '#C9A581';
+    ctx.strokeStyle = state.items.bounce > 0 ? '#D97706' : '#CAA886';
     ctx.lineWidth = 3;
     ctx.strokeRect(wt, wt, W - wt * 2, H - wt * 2);
   }
 
   function drawHazards() {
+    // 主角留地招式与飞行弹丸统一友方语言：亮白外光晕包边 + 明亮元素色 + 纯白高光芯（零暗黑描边）
     for (var i = 0; i < state.hazards.length; i++) {
       var h = state.hazards[i];
       var alpha = clamp(h.life / Math.min(0.6, h.maxLife), 0, 1);
@@ -3869,50 +4981,74 @@
       ctx.globalAlpha = alpha;
 
       if (h.type === 'thorns') {
-        // 满地翠绿尖刺星钉
+        // 友方发光翠绿尖刺星钉：亮白外光晕 + 淡青白底圈 + 明亮翠绿星钉 + 纯白中心高光芯
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.52)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.rotate(h.angle);
-        ctx.fillStyle = '#16A34A';
-        ctx.strokeStyle = '#14532D';
-        ctx.lineWidth = 1.6;
         ctx.beginPath();
         for (var k = 0; k < 6; k++) {
           var a = (k / 6) * Math.PI * 2;
-          var r = (k % 2 === 0) ? 11 : 4.5;
+          var r = (k % 2 === 0) ? 11.5 : 4.8;
           if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
           else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
         }
         ctx.closePath();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.lineWidth = 4.6;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.fillStyle = '#22C55E';
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 1.6;
         ctx.fill();
         ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
       } else if (h.type === 'fire_pool') {
-        // 红橙燃烧火圈
-        ctx.fillStyle = 'rgba(255, 87, 34, 0.28)';
+        // 友方烈焰火圈：宽亮白光晕外环 + 通透暖橙圈 + 亮黄白火舌光点
+        ctx.fillStyle = 'rgba(255, 138, 76, 0.24)';
         ctx.beginPath();
         ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#FF5722';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 6.2;
         ctx.stroke();
-        // 火舌小三角
-        ctx.fillStyle = '#FACC15';
+        ctx.strokeStyle = '#FB923C';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
         for (var f = 0; f < 4; f++) {
           var fa = f * 1.57 + state.elapsed * 4;
+          var fx = Math.cos(fa) * h.radius * 0.45;
+          var fy = Math.sin(fa) * h.radius * 0.45;
+          ctx.fillStyle = '#FACC15';
           ctx.beginPath();
-          ctx.arc(Math.cos(fa) * h.radius * 0.45, Math.sin(fa) * h.radius * 0.45, 5, 0, Math.PI * 2);
+          ctx.arc(fx, fy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
       } else if (h.type === 'frost_ring') {
-        // 冰蓝六角雪花霜环
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        // 友方霜冻雪花环：宽亮白光晕外环 + 清透冰蓝圈 + 纯白六角雪花星线
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
         ctx.beginPath();
         ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#0284C7';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.lineWidth = 6.2;
         ctx.stroke();
-        // 内部六角雪花星线
-        ctx.strokeStyle = '#E0F2FE';
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.4;
         for (var s = 0; s < 3; s++) {
           var sa = s * Math.PI / 3;
           ctx.beginPath();
@@ -3921,19 +5057,21 @@
           ctx.stroke();
         }
       } else if (h.type === 'slime_pool') {
-        // 冒泡荧光紫黏液潭
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.34)';
+        // 友方冒泡毒潭：宽亮白光晕外环 + 通透亮紫圈 + 纯白高光气泡
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.28)';
         ctx.beginPath();
         ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#9333EA';
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 6.2;
         ctx.stroke();
-        // 高光气泡
-        ctx.fillStyle = '#F3E8FF';
+        ctx.strokeStyle = '#A855F7';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
         ctx.arc(-h.radius * 0.3, -h.radius * 0.25, 5.5, 0, Math.PI * 2);
-        ctx.arc(h.radius * 0.28, h.radius * 0.2, 4, 0, Math.PI * 2);
+        ctx.arc(h.radius * 0.28, h.radius * 0.2, 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -3946,23 +5084,61 @@
     ctx.textBaseline = 'middle';
     var txt = (typeof w === 'number') ? String(Math.ceil(w)) : String(w);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = isDarkText ? 'rgba(255,255,255,0.88)' : 'rgba(30,20,20,0.75)';
+    ctx.strokeStyle = isDarkText ? 'rgba(255,255,255,0.92)' : 'rgba(20,16,18,0.82)';
     ctx.strokeText(txt, x, y);
     ctx.fillStyle = isDarkText ? '#2D1E1F' : '#FFFFFF';
     ctx.fillText(txt, x, y);
   }
 
+  // 重量状态角标：能吸用青绿底，太重吸不动用深铁灰红边底，静态图一眼看得出谁能吸、谁太重
+  function drawHeavyOrSuckBadge(x, y, w, canSuck, isLarge) {
+    var txt = String(Math.ceil(w));
+    var fSize = isLarge ? 13 : 10.5;
+    ctx.save();
+    ctx.font = '900 ' + fSize + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var padX = isLarge ? 6 : 4.5;
+    var bw = Math.max(isLarge ? 26 : 19, ctx.measureText(txt).width + padX * 2);
+    var bh = isLarge ? 18 : 14;
+    drawRoundRect(x - bw * 0.5, y - bh * 0.5, bw, bh, bh * 0.5);
+    if (canSuck) {
+      ctx.fillStyle = '#0D9488';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(txt, x, y + 0.5);
+    } else {
+      ctx.fillStyle = '#1E293B';
+      ctx.strokeStyle = '#F87171';
+      ctx.lineWidth = 1.8;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FEE2E2';
+      ctx.fillText(txt, x, y + 0.5);
+    }
+    ctx.restore();
+  }
+
   function drawProps() {
+    var p = state.player;
+    var suckR = CONFIG.player.inhaleRadius;
     for (var i = 0; i < state.props.length; i++) {
       var pr = state.props[i];
       var jx = pr.jitter > 0 ? (Math.random() - 0.5) * 5 : 0;
+      var canSuck = canEntityBeSuckedNow(pr);
+      var inRange = p.inhaling && dist(p.x, p.y, pr.x, pr.y) <= suckR + pr.radius + 6;
+      var isCrumb = pr.propType === 'crumb';
+
       ctx.save();
       ctx.translate(pr.x + jx, pr.y);
       ctx.scale(pr.squashX, pr.squashY);
 
-      ctx.fillStyle = pr.hitFlash > 0 ? '#FFFFFF' : (pr.tooHeavyFlash > 0 ? '#FCA5A5' : pr.color);
-      ctx.strokeStyle = pr.border;
-      ctx.lineWidth = 2.4;
+      ctx.fillStyle = pr.tooHeavyFlash > 0 ? '#94A3B8' : pr.color;
+      ctx.strokeStyle = (!canSuck && !isCrumb) ? '#1E293B' : pr.border;
+      ctx.lineWidth = (!canSuck && !isCrumb) ? 3.2 : (isCrumb ? 1.5 : 2.2);
 
       if (pr.shape === 'bench') {
         drawRoundRect(-pr.radius * 1.25, -pr.radius * 0.6, pr.radius * 2.5, pr.radius * 1.2, 4);
@@ -3971,7 +5147,7 @@
         var r = pr.radius;
         drawRoundRect(-r, -r, r * 2, r * 2, pr.shape === 'vault' ? 7 : 4);
         ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(-r + 4, -r + 4); ctx.lineTo(r - 4, r - 4);
@@ -3981,14 +5157,27 @@
         ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
       } else {
-        // 碎块：小圆石
+        // 碎块：低噪小圆石，不标数字，避免满地「1」淹没画面
+        ctx.globalAlpha = inRange ? 0.95 : 0.78;
         ctx.beginPath();
         ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
       }
+
+      // 受击闪白改为半透明亮边，保留原本材质辨识
+      if (pr.hitFlash > 0) {
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.radius * 0.9, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
 
-      drawWeightTag(pr.x, pr.y, pr.weight, false, pr.radius >= 20 ? 14 : 10);
+      // 碎块和重1板凳不堆数字；重>=2的箱子/石墩/铁柜用清晰能吸/太重角标
+      if (!isCrumb && pr.weight >= 2) {
+        drawHeavyOrSuckBadge(pr.x, pr.y, pr.weight, canSuck, pr.radius >= 22);
+      }
       if (pr.tooHeavyFlash > 0) {
         drawWeightTag(pr.x, pr.y - pr.radius - 10, '太重', true, 10);
       }
@@ -4070,34 +5259,60 @@
       var m = state.monsters[i];
       var def = CONFIG.monsters[m.monsterId];
       var jx = m.jitter > 0 ? (Math.random() - 0.5) * 6 : 0;
+      var canSuck = canEntityBeSuckedNow(m);
 
       ctx.save();
       ctx.translate(m.x + jx, m.y);
       ctx.scale(m.squashX, m.squashY);
 
-      ctx.fillStyle = m.hitFlash > 0 ? '#FFFFFF' : (m.freezeTimer > 0 ? '#7DD3FC' : def.color);
-      ctx.strokeStyle = m.isBig ? '#1F2937' : def.dark;
-      ctx.lineWidth = m.isBig ? 3.5 : 2.5;
+      // 挨打和霜冻时都保留怪的本色，绝不整只糊白导致认不出是谁！
+      // 能吸的怪用青绿角标标识（不套虚线圈）；太重的怪用粗深铁描边+深灰红框角标标识
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = m.hitFlash > 0 ? '#FFFFFF' : (canSuck ? def.dark : '#1E293B');
+      ctx.lineWidth = m.hitFlash > 0 ? 4.2 : (!canSuck ? 4.4 : (m.isBig ? 3.8 : 2.6));
       drawMonsterShape(def, m.radius, m.wobblePhase);
+
+      // 受击闪亮改用半透明白光覆层，保留原色与轮廓
+      if (m.hitFlash > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.36;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(0, 0, m.radius * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 霜冻改用浅蓝冰晶角标，不把别的怪染成冰块色
+      if (m.freezeTimer > 0) {
+        ctx.strokeStyle = '#E0F2FE';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, m.radius * 0.92, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // 可爱小眼睛
       ctx.fillStyle = '#1F2937';
       ctx.beginPath();
-      ctx.arc(-m.radius * 0.28, -m.radius * 0.12, m.isBig ? 3.8 : 2.4, 0, Math.PI * 2);
-      ctx.arc(m.radius * 0.28, -m.radius * 0.12, m.isBig ? 3.8 : 2.4, 0, Math.PI * 2);
+      ctx.arc(-m.radius * 0.28, -m.radius * 0.14, m.isBig ? 3.8 : 2.4, 0, Math.PI * 2);
+      ctx.arc(m.radius * 0.28, -m.radius * 0.14, m.isBig ? 3.8 : 2.4, 0, Math.PI * 2);
       ctx.fill();
 
       // 燃烧火苗标识
       if (m.burnTimer > 0) {
         ctx.fillStyle = '#FF5722';
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(m.radius * 0.55, -m.radius * 0.65, 5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
       ctx.restore();
 
-      // 重量数字（直接显示在怪的下方中心）
-      drawWeightTag(m.x, m.y + m.radius * 0.36, m.weight, false, m.isBig ? 15 : 11);
+      // 重量状态角标（青绿=现在能吸，深灰红框=太重吸不动）
+      drawHeavyOrSuckBadge(m.x, m.y + m.radius * 0.52, m.weight, canSuck, m.isBig);
       if (m.tooHeavyFlash > 0) {
         drawWeightTag(m.x, m.y - m.radius - 11, '装不下', true, 10);
       }
@@ -4108,12 +5323,13 @@
     var b = state.boss;
     if (!b) return;
     var jx = b.jitter > 0 ? (Math.random() - 0.5) * 8 : 0;
+    var canEat = canEntityBeSuckedNow(b);
 
     // 蓄力冲撞红色路径预告线
     if (b.aiState === 'windup') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(225, 29, 72, 0.58)';
-      ctx.lineWidth = b.radius * 0.85;
+      ctx.strokeStyle = 'rgba(225, 29, 72, 0.42)';
+      ctx.lineWidth = b.radius * 0.78;
       ctx.lineCap = 'round';
       ctx.setLineDash([12, 10]);
       ctx.beginPath();
@@ -4123,17 +5339,16 @@
       ctx.restore();
     }
 
-    // 重量 <= 肚量时画超醒目的「一口吞掉」绿色虚线光环！
-    var canEat = b.weight <= state.player.bellyMax;
+    // 重量 <= 剩余肚量时画超醒目青绿可吞脉冲环（贴合中心）
     if (canEat) {
       ctx.save();
-      ctx.translate(b.x, b.y);
+      ctx.translate(b.x + jx, b.y);
       ctx.rotate(state.elapsed * 3);
-      ctx.strokeStyle = '#16A34A';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 4.2;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
-      ctx.arc(0, 0, b.radius + 12 + Math.sin(state.elapsed * 10) * 3, 0, Math.PI * 2);
+      ctx.arc(0, 0, b.radius + 11 + Math.sin(state.elapsed * 10) * 2.5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -4142,12 +5357,37 @@
     ctx.translate(b.x + jx, b.y);
     ctx.scale(b.squashX, b.squashY);
 
-    ctx.fillStyle = b.hitFlash > 0 ? '#FFFFFF' : (canEat ? '#FB7185' : (b.freezeTimer > 0 ? '#60A5FA' : '#E11D48'));
-    ctx.strokeStyle = '#4C0519';
-    ctx.lineWidth = 4;
+    // 太重时的深铁外框与机身同在 scale 变换内，挨打变形或缩小都严丝合缝同步贴合
+    if (!canEat) {
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.2;
+      drawRoundRect(-b.radius - 4.5, -b.radius * 0.92 - 4.5, (b.radius + 4.5) * 2, (b.radius * 0.92 + 4.5) * 2, b.radius * 0.38);
+      ctx.stroke();
+    }
+
+    // 受击不糊全白，保持深红大王本体辨识
+    ctx.fillStyle = canEat ? '#FB7185' : '#D91B49';
+    ctx.strokeStyle = b.hitFlash > 0 ? '#FFFFFF' : '#4C0519';
+    ctx.lineWidth = b.hitFlash > 0 ? 5.2 : 4.2;
     drawRoundRect(-b.radius, -b.radius * 0.92, b.radius * 2, b.radius * 1.84, b.radius * 0.35);
     ctx.fill();
     ctx.stroke();
+
+    if (b.hitFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundRect(-b.radius + 4, -b.radius * 0.92 + 4, b.radius * 2 - 8, b.radius * 1.84 - 8, b.radius * 0.3);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (b.freezeTimer > 0) {
+      ctx.strokeStyle = '#BAE6FD';
+      ctx.lineWidth = 2.6;
+      drawRoundRect(-b.radius + 4, -b.radius * 0.92 + 4, b.radius * 2 - 8, b.radius * 1.84 - 8, b.radius * 0.3);
+      ctx.stroke();
+    }
 
     // 金色小皇冠
     ctx.fillStyle = '#FACC15';
@@ -4195,7 +5435,7 @@
     }
     ctx.restore();
 
-    drawWeightTag(b.x, b.y + b.radius * 0.34, b.weight, false, Math.max(14, Math.round(b.radius * 0.42)));
+    drawHeavyOrSuckBadge(b.x, b.y + b.radius * 0.42, b.weight, canEat, true);
     if (canEat) {
       drawWeightTag(b.x, b.y - b.radius - 22, '可一口吞掉!', true, 13);
     } else if (b.tooHeavyFlash > 0) {
@@ -4225,22 +5465,22 @@
       ctx.lineWidth = 2.4;
 
       if (lb.partId === 'leftArm' || lb.partId === 'rightArm') {
-        // 掉在地上的黄色机械臂 + 红色钳爪
-        ctx.fillStyle = '#F5B700';
+        // 掉在地上的钴蓝机械臂 + 亮白钳爪
+        ctx.fillStyle = '#2563EB';
         drawRoundRect(-10, -4.5, 13, 9, 3);
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#E63946';
+        ctx.fillStyle = '#F8FAFC';
         ctx.beginPath();
         ctx.moveTo(3, -5); ctx.lineTo(12, -7); ctx.lineTo(10, -1.5);
         ctx.lineTo(10, 1.5); ctx.lineTo(12, 7); ctx.lineTo(3, 5);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
       } else if (lb.partId === 'leftLeg' || lb.partId === 'rightLeg') {
-        // 掉在地上的炭灰履带腿 + 橙色护脚
-        ctx.fillStyle = '#2B303A';
+        // 掉在地上的深蓝灰履带腿 + 青蓝护脚
+        ctx.fillStyle = '#1E293B';
         drawRoundRect(-10, -6, 20, 12, 4);
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#F97316';
+        ctx.fillStyle = '#38BDF8';
         ctx.fillRect(-4, -4, 8, 8);
       } else if (lb.partId === 'leftShoulder' || lb.partId === 'rightShoulder') {
         // 青绿肩甲块
@@ -4248,22 +5488,22 @@
         drawRoundRect(-9, -6, 18, 12, 4);
         ctx.fill(); ctx.stroke();
       } else if (lb.partId === 'leftAntenna') {
-        // 黄色天线杆 + 红球顶
-        ctx.fillStyle = '#FACC15';
+        // 冰蓝天线杆 + 深蓝顶球
+        ctx.fillStyle = '#38BDF8';
         ctx.fillRect(-2, -10, 4, 16);
         ctx.strokeRect(-2, -10, 4, 16);
-        ctx.fillStyle = '#E63946';
+        ctx.fillStyle = '#1E3A8A';
         ctx.beginPath(); ctx.arc(0, -10, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (lb.partId === 'rightLight') {
         // 探照灯筒
-        ctx.fillStyle = '#F59E0B';
+        ctx.fillStyle = '#2563EB';
         drawRoundRect(-7, -6, 14, 12, 3);
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#38BDF8';
+        ctx.fillStyle = '#E0F2FE';
         ctx.beginPath(); ctx.arc(4, 0, 4, 0, Math.PI * 2); ctx.fill();
       } else {
         // 背甲罐 / 核心块
-        ctx.fillStyle = '#E63946';
+        ctx.fillStyle = '#1E3A8A';
         drawRoundRect(-9, -7, 18, 14, 4);
         ctx.fill(); ctx.stroke();
       }
@@ -4273,49 +5513,110 @@
     }
   }
 
-  function drawInhaleCone() {
+  function drawInhaleRing() {
     var p = state.player;
     if (!p.inhaling) return;
     var isFull = isBellyFullOrLocked();
-    var range = CONFIG.player.inhaleRange;
-    var half = CONFIG.player.inhaleHalfAngle;
+    var range = CONFIG.player.inhaleRadius;
 
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.rotate(p.aimAngle);
 
-    ctx.fillStyle = isFull ? 'rgba(239, 68, 68, 0.16)' : 'rgba(20, 184, 166, 0.22)';
+    // 柔和 360° 吸气圈，铺在底层绝不糊画面
+    ctx.fillStyle = isFull ? 'rgba(239, 68, 68, 0.06)' : 'rgba(14, 165, 233, 0.08)';
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, range, -half, half);
-    ctx.closePath();
+    ctx.arc(0, 0, range, 0, Math.PI * 2);
     ctx.fill();
 
-    // 吸入流动气流线
-    ctx.strokeStyle = isFull ? 'rgba(220, 38, 38, 0.58)' : 'rgba(15, 118, 110, 0.72)';
+    ctx.strokeStyle = isFull ? 'rgba(220, 38, 38, 0.52)' : 'rgba(14, 165, 233, 0.56)';
     ctx.lineWidth = 2.2;
-    for (var i = -1; i <= 1; i++) {
-      var a = i * half * 0.55;
-      var phase = (state.elapsed * 3.8 + (i + 1) * 0.33) % 1;
-      var rOuter = range * (1 - phase * 0.72);
-      var rInner = Math.max(p.radius + 4, rOuter - 28);
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
-      ctx.lineTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
-      ctx.stroke();
-    }
+    ctx.setLineDash([8, 6]);
+    ctx.rotate(state.elapsed * (isFull ? 0.5 : -1.5));
+    ctx.beginPath();
+    ctx.arc(0, 0, range, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    if (isFull) {
-      // 满肚吸不进：嘴前明确画出「满!先喷」提示
-      ctx.rotate(-p.aimAngle);
-      drawWeightTag(Math.cos(p.aimAngle) * (p.radius + 26), Math.sin(p.aimAngle) * (p.radius + 26), '满!先喷', true, 12);
+    // 6 条向心流动气流短线，直觉表达「身边一圈往里吸」
+    if (!isFull) {
+      ctx.strokeStyle = 'rgba(13, 148, 136, 0.48)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      for (var i = 0; i < 6; i++) {
+        var a = (i / 6) * Math.PI * 2;
+        var phase = (state.elapsed * 2.8 + i * 0.17) % 1;
+        var rOuter = range * (0.94 - phase * 0.62);
+        var rInner = Math.max(p.radius + 8, rOuter - 20);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
+        ctx.lineTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawAimSightline() {
+    if (state.mode !== 'playing' || state.bossSwallowAnim) return;
+    var target = findTargetByUid(state.targetUid);
+    if (!target) return;
+    var p = state.player;
+    var readyToSpit = p.bellyWeight > 0;
+    var dx = target.x - p.x;
+    var dy = target.y - p.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= p.radius + target.radius + 4) return;
+    var nx = dx / d;
+    var ny = dy / d;
+    var sx = p.x + nx * (p.radius + 8);
+    var sy = p.y + ny * (p.radius + 8);
+    var ex = target.x - nx * (target.radius + 8);
+    var ey = target.y - ny * (target.radius + 8);
+
+    ctx.save();
+    ctx.strokeStyle = readyToSpit ? 'rgba(37, 99, 235, 0.52)' : 'rgba(37, 99, 235, 0.22)';
+    ctx.lineWidth = readyToSpit ? 2.6 : 1.6;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTargetReticle() {
+    if (state.mode !== 'playing' || state.bossSwallowAnim) return;
+    var target = findTargetByUid(state.targetUid);
+    if (!target) return;
+    var readyToSpit = state.player.bellyWeight > 0;
+    var r = target.radius + 9 + Math.sin(state.elapsed * 8) * 1.5;
+    var arm = Math.min(11, Math.max(7, r * 0.34));
+
+    ctx.save();
+    ctx.translate(target.x, target.y);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // 先描白底边再画高对比度钴蓝准星四角，任何颜色怪身上都一目了然且不遮脸
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass === 0 ? 'rgba(255,255,255,0.92)' : (readyToSpit ? '#2563EB' : 'rgba(37, 99, 235, 0.62)');
+      ctx.lineWidth = pass === 0 ? (readyToSpit ? 5.2 : 3.8) : (readyToSpit ? 2.8 : 1.8);
+      for (var c = 0; c < 4; c++) {
+        var sx = (c === 0 || c === 3) ? -1 : 1;
+        var sy = (c === 0 || c === 1) ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo(sx * r, sy * (r - arm));
+        ctx.lineTo(sx * r, sy * r);
+        ctx.lineTo(sx * (r - arm), sy * r);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
 
   function drawPlayer() {
     var p = state.player;
-    var blink = p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0;
+    var invuln = p.invulnTimer > 0;
+    var blink = invuln && Math.floor(p.invulnTimer * 18) % 2 === 0;
     var jx = p.jitterTimer > 0 ? (Math.random() - 0.5) * 7 : 0;
     var isFull = isBellyFullOrLocked();
     var isEmpty = p.bellyWeight <= 0;
@@ -4324,26 +5625,36 @@
 
     ctx.save();
     ctx.translate(p.x + jx, p.y);
-    if (blink) ctx.globalAlpha = 0.5;
 
-    // 空肚警示虚线环（提醒此时挨打会掉机甲零件）
-    if (isEmpty && state.mode === 'playing') {
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 4]);
+    // 挨打保护期绝不变半透明，改用外围亮金/纯白保护脉冲环，保证最危急时刻机身依然 100% 清晰可见
+    if (invuln) {
+      ctx.strokeStyle = blink ? '#FFFFFF' : '#FACC15';
+      ctx.lineWidth = 3.6;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 11, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.setLineDash([]);
     }
+
+    // 脚下友方专属定位环（实线纯白+钴蓝/琥珀双环，任何混战画面一眼锁定主角）
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = isEmpty && state.mode === 'playing' ? '#F59E0B' : '#2563EB';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.stroke();
 
     ctx.rotate(p.squashAngle);
     ctx.scale(p.squashX, p.squashY);
     ctx.rotate(-p.squashAngle);
 
-    // 整台圆胖小机甲朝向 aimAngle（粗墨线 #1E1B18 + 红黄青绿大色块，缺件时零件真实消失！）
+    // 整台白蓝圆胖小机甲朝向自动瞄准方向 aimAngle（瓷白主壳 + 深海蓝四肢 + 青绿肩甲 + 粗墨线，与6种怪和BOSS零撞色！）
     ctx.rotate(p.aimAngle);
-    ctx.strokeStyle = '#1E1B18';
+    ctx.strokeStyle = '#0F172A';
     ctx.lineWidth = 2.8;
     ctx.lineJoin = 'round';
 
@@ -4351,19 +5662,19 @@
 
     // 1. 双腿/履带脚（leftLeg / rightLeg）
     if (parts.leftLeg) {
-      ctx.fillStyle = '#2B303A';
+      ctx.fillStyle = '#1E293B';
       drawRoundRect(-r * 0.78 + stride, -r * 1.18, r * 0.76, r * 0.44, 4);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#F97316';
+      ctx.fillStyle = '#38BDF8';
       ctx.fillRect(-r * 0.52 + stride, -r * 1.10, r * 0.28, r * 0.28);
     } else {
       drawMissingSocket(-r * 0.42, -r * 0.88);
     }
     if (parts.rightLeg) {
-      ctx.fillStyle = '#2B303A';
+      ctx.fillStyle = '#1E293B';
       drawRoundRect(-r * 0.78 - stride, r * 0.74, r * 0.76, r * 0.44, 4);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#F97316';
+      ctx.fillStyle = '#38BDF8';
       ctx.fillRect(-r * 0.52 - stride, r * 0.82, r * 0.28, r * 0.28);
     } else {
       drawMissingSocket(-r * 0.42, r * 0.88);
@@ -4371,21 +5682,21 @@
 
     // 2. 背甲推进罐（backPack）
     if (parts.backPack) {
-      ctx.fillStyle = '#B91C1C';
+      ctx.fillStyle = '#1E3A8A';
       drawRoundRect(-r * 1.18, -r * 0.54, r * 0.44, r * 1.08, 5);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#F5B700';
+      ctx.fillStyle = '#93C5FD';
       ctx.fillRect(-r * 1.12, -r * 0.22, r * 0.16, r * 0.44);
     }
 
     // 3. 双臂 + 机械钳爪（leftArm / rightArm）
     var armReach = p.inhaling ? 3.5 : 0;
     if (parts.leftArm) {
-      ctx.fillStyle = '#F5B700';
+      ctx.fillStyle = '#2563EB';
       drawRoundRect(r * 0.05 + armReach, -r * 1.24, r * 0.74, r * 0.38, 4);
       ctx.fill(); ctx.stroke();
-      // 红色机械爪
-      ctx.fillStyle = '#E63946';
+      // 瓷白机械爪
+      ctx.fillStyle = '#F8FAFC';
       ctx.beginPath();
       ctx.moveTo(r * 0.76 + armReach, -r * 1.26);
       ctx.lineTo(r * 1.12 + armReach, -r * 1.32);
@@ -4398,10 +5709,10 @@
       drawMissingSocket(r * 0.22, -r * 0.92);
     }
     if (parts.rightArm) {
-      ctx.fillStyle = '#F5B700';
+      ctx.fillStyle = '#2563EB';
       drawRoundRect(r * 0.05 + armReach, r * 0.86, r * 0.74, r * 0.38, 4);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#E63946';
+      ctx.fillStyle = '#F8FAFC';
       ctx.beginPath();
       ctx.moveTo(r * 0.76 + armReach, r * 0.86);
       ctx.lineTo(r * 1.12 + armReach, r * 0.82);
@@ -4426,19 +5737,19 @@
       ctx.fill(); ctx.stroke();
     }
 
-    // 5. 圆胖红色机身主壳 + 奶油色护框
-    ctx.fillStyle = isFull ? '#DC2626' : '#E63946';
-    ctx.strokeStyle = '#1E1B18';
-    ctx.lineWidth = 3;
+    // 5. 圆胖瓷白机身主壳（高明度亮白，在彩色和灰度下都与所有深/彩怪一眼拉开！）
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 3.2;
     drawRoundRect(-r * 0.90, -r * 0.86, r * 1.78, r * 1.72, r * 0.44);
     ctx.fill();
     ctx.stroke();
 
-    // 6. 透明大肚罐（看得见吞进去什么怪，装越满越鼓，满肚泛红框）
+    // 6. 透明大肚罐（看得见吞进去什么怪，装越满越鼓，满肚亮蓝/金框提示）
     var tankR = r * (0.48 + 0.14 * clamp(p.bellyWeight / p.bellyMax, 0, 1));
     ctx.fillStyle = '#E0F2FE';
-    ctx.strokeStyle = isFull ? '#FACC15' : '#1E1B18';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = isFull ? '#2563EB' : '#0F172A';
+    ctx.lineWidth = isFull ? 2.8 : 2.2;
     ctx.beginPath();
     ctx.arc(-r * 0.08, 0, tankR, 0, Math.PI * 2);
     ctx.fill();
@@ -4457,59 +5768,59 @@
       }
     }
     // 玻璃罐高光弧
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(-r * 0.08, 0, tankR * 0.72, -2.4, -1.2);
     ctx.stroke();
 
-    // 7. 机甲前脸护目镜 + 金属吸喷喇叭口
-    ctx.fillStyle = '#2B303A';
-    ctx.strokeStyle = '#1E1B18';
-    ctx.lineWidth = 2.2;
+    // 7. 机甲前脸深蓝护目镜 + 金属吸喷喇叭口
+    ctx.fillStyle = '#0F172A';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 2;
     drawRoundRect(r * 0.36, -r * 0.56, r * 0.34, r * 1.12, 4);
     ctx.fill(); ctx.stroke();
 
     // 亮青机械双目
-    ctx.fillStyle = isFull ? '#FDE047' : '#38BDF8';
+    ctx.fillStyle = isFull ? '#34D399' : '#38BDF8';
     ctx.beginPath();
     ctx.arc(r * 0.54, -r * 0.28, 3.1, 0, Math.PI * 2);
     ctx.arc(r * 0.54, r * 0.28, 3.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // 前端吸喷金属喇叭嘴
-    var nozzleW = (p.inhaling && !isFull) ? r * 0.44 : r * 0.26;
-    ctx.fillStyle = isFull ? '#F59E0B' : '#FFFBEB';
-    ctx.strokeStyle = '#1E1B18';
+    // 前端吸喷金属喇叭嘴（瞄准方向一目了然）
+    var nozzleW = (p.inhaling && !isFull) ? r * 0.44 : r * 0.28;
+    ctx.fillStyle = isFull ? '#2563EB' : '#E0F2FE';
+    ctx.strokeStyle = '#0F172A';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(r * 0.68, -nozzleW * 0.6);
-    ctx.lineTo(r * 1.06, -nozzleW);
-    ctx.lineTo(r * 1.06, nozzleW);
+    ctx.lineTo(r * 1.08, -nozzleW);
+    ctx.lineTo(r * 1.08, nozzleW);
     ctx.lineTo(r * 0.68, nozzleW * 0.6);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
     // 8. 左天线（leftAntenna）与右探照灯（rightLight）
     if (parts.leftAntenna) {
-      ctx.strokeStyle = '#1E1B18';
+      ctx.strokeStyle = '#0F172A';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(-r * 0.45, -r * 0.74);
       ctx.lineTo(-r * 0.92, -r * 1.18);
       ctx.stroke();
-      ctx.fillStyle = '#FACC15';
+      ctx.fillStyle = '#38BDF8';
       ctx.beginPath();
       ctx.arc(-r * 0.92, -r * 1.18, 4.2, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
     }
     if (parts.rightLight) {
-      ctx.fillStyle = '#F5B700';
-      ctx.strokeStyle = '#1E1B18';
+      ctx.fillStyle = '#2563EB';
+      ctx.strokeStyle = '#0F172A';
       ctx.lineWidth = 2;
       drawRoundRect(r * 0.16, r * 0.58, r * 0.34, r * 0.28, 3);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#38BDF8';
+      ctx.fillStyle = '#E0F2FE';
       ctx.beginPath();
       ctx.arc(r * 0.48, r * 0.72, 3.2, 0, Math.PI * 2);
       ctx.fill();
@@ -4517,11 +5828,13 @@
 
     ctx.restore();
 
-    // 主角下方简洁状态标：肚量（有货时显示）或残件体重警示
-    if (p.bellyWeight > 0) {
-      drawWeightTag(p.x, p.y + r + 13, '肚' + p.bellyWeight + '/' + p.bellyMax, true, 10);
+    // 主角下方简洁状态标：满肚吸气时明确提示「满!松手喷」，其余显示肚量或残件体重
+    if (p.inhaling && isFull) {
+      drawWeightTag(p.x, p.y + r + 15, '满!松手喷', true, 11);
+    } else if (p.bellyWeight > 0) {
+      drawWeightTag(p.x, p.y + r + 15, '肚' + p.bellyWeight + '/' + p.bellyMax, true, 10);
     } else if (p.bodyWeight < p.maxBodyWeight) {
-      drawWeightTag(p.x, p.y + r + 13, '体' + p.bodyWeight + '/' + p.maxBodyWeight, true, 10);
+      drawWeightTag(p.x, p.y + r + 15, '体' + p.bodyWeight + '/' + p.maxBodyWeight, true, 10);
     }
   }
 
@@ -4560,24 +5873,59 @@
   }
 
   function drawEnemyProjs() {
+    var p = state.player;
+    var epSuckR = CONFIG.player.enemyProjSuckRadius;
     for (var i = 0; i < state.enemyProjs.length; i++) {
       var ep = state.enemyProjs[i];
+      var canSuck = canEntityBeSuckedNow(ep);
+      var inRange = p.inhaling && dist(p.x, p.y, ep.x, ep.y) <= epSuckR + ep.radius;
+      var r = ep.radius;
+
       ctx.save();
       ctx.translate(ep.x, ep.y);
-      ctx.fillStyle = ep.color;
+
+      // 1. 可吸语义层：肚子还有空时紧贴外缘画细实线青绿环（不用虚线圈，满肚消失→纯危险敌弹）
+      if (canSuck) {
+        ctx.strokeStyle = inRange ? '#0284C7' : '#0D9488';
+        ctx.lineWidth = inRange ? 2.4 : 1.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4.8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 2. 统一敌弹伤害语义层：极深红黑尖刺球（高明度白分离环 + 6根黑红尖刺 + 深酒黑核心 + 亮红预警圈 + 白芯点）
+      //    彩色下绝不跟任何怪撞色；320宽与灰度下呈极暗尖刺黑球，与主角亮白光晕招式形成强烈反差！
+      ctx.rotate(state.elapsed * 4.5 + ep.uid);
+      ctx.beginPath();
+      for (var k = 0; k < 12; k++) {
+        var a = (k / 12) * Math.PI * 2;
+        var sr = (k % 2 === 0) ? (r + 3.2) : (r * 0.72);
+        if (k === 0) ctx.moveTo(Math.cos(a) * sr, Math.sin(a) * sr);
+        else ctx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+      }
+      ctx.closePath();
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, ep.radius, 0, Math.PI * 2);
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.fillStyle = '#1A040B';
       ctx.fill();
-      ctx.stroke();
-      // 可吸虚线提示圈
-      ctx.strokeStyle = '#1F2937';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([3, 3]);
+
+      // 猩红危险环 + 极暗黑核 + 亮白针尖高光（强化敌弹锐利感）
+      ctx.fillStyle = '#FF1744';
       ctx.beginPath();
-      ctx.arc(0, 0, ep.radius + 3, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, r * 0.66, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1A040B';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(1.8, r * 0.19), 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     }
   }
@@ -4775,49 +6123,54 @@
       ctx.save();
       ctx.translate(pr.x, pr.y);
 
-      // 回吸魔罐生效标识：可回吸弹药外层亮紫虚线
+      // 回吸魔罐生效标识：可回吸弹药外层淡紫实线光环（不与吸圈虚线混淆）
       if (state.items.reabsorb > 0 && pr.age >= 0.22) {
-        ctx.strokeStyle = '#8B5CF6';
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.62)';
         ctx.lineWidth = 2;
-        ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius + 8, 0, Math.PI * 2);
+        ctx.arc(0, 0, pr.radius + 7, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.setLineDash([]);
       }
 
       if (pr.kind === 'spike') {
-        // 细长尖刺（保留效果鲜明对比色，霜冻为冰白蓝，闪电为深电蓝边+明黄刺）
+        // 细长尖刺：亮白外晕 + 鲜明色体 + 纯白高光芯（零黑边，灰度下仍与极黑敌弹截然不同）
         ctx.rotate(pr.angle);
         var len = pr.length || 20;
         var w = pr.radius || 7;
         var hasIceEff = pr.effects && pr.effects.indexOf('ice') >= 0;
         var hasJellyEff = pr.effects && pr.effects.indexOf('jelly') >= 0;
-        ctx.fillStyle = hasJellyEff ? '#FACC15' : (hasIceEff ? '#E0F2FE' : effCol);
-        ctx.strokeStyle = hasJellyEff ? '#1D4ED8' : (hasIceEff ? '#0284C7' : '#14532D');
-        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(len * 0.75, 0);
-        ctx.lineTo(-len * 0.5, -w * 0.75);
-        ctx.lineTo(-len * 0.25, 0);
-        ctx.lineTo(-len * 0.5, w * 0.75);
+        ctx.moveTo(len * 0.78, 0);
+        ctx.lineTo(-len * 0.52, -w * 0.78);
+        ctx.lineTo(-len * 0.24, 0);
+        ctx.lineTo(-len * 0.52, w * 0.78);
         ctx.closePath();
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.fillStyle = hasJellyEff ? '#FEF08A' : (hasIceEff ? '#E0F2FE' : effCol);
+        ctx.strokeStyle = hasJellyEff ? '#2563EB' : (hasIceEff ? '#0284C7' : '#16A34A');
+        ctx.lineWidth = 1.8;
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.moveTo(len * 0.45, 0);
-        ctx.lineTo(-len * 0.2, -w * 0.25);
-        ctx.lineTo(-len * 0.2, w * 0.25);
+        ctx.moveTo(len * 0.52, 0);
+        ctx.lineTo(-len * 0.18, -w * 0.34);
+        ctx.lineTo(-len * 0.18, w * 0.34);
         ctx.closePath();
         ctx.fill();
         drawEffectOverlayOnProj(pr);
       } else if (pr.kind === 'orb') {
-        // 爆裂大球
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = '#7F1D1D';
-        ctx.lineWidth = 3;
+        // 爆裂大球：亮白光晕外圈 + 通透炽热大球 + 亮白核心（不压黑边，不闷盖敌人）
+        ctx.globalAlpha = 0.86;
+        ctx.strokeStyle = 'rgba(255,255,255,0.94)';
+        ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = baseCol;
+        ctx.strokeStyle = effCol;
+        ctx.lineWidth = 2.4;
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = effCol;
         ctx.beginPath();
@@ -4825,15 +6178,14 @@
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(-pr.radius * 0.28, -pr.radius * 0.28, pr.radius * 0.26, 0, Math.PI * 2);
+        ctx.arc(0, 0, pr.radius * 0.36, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1;
         drawEffectOverlayOnProj(pr);
       } else if (pr.kind === 'saw_disc') {
-        // 旋转 8 齿锯盘
+        // 旋转 8 齿锯盘：亮白外晕 + 明亮金盘 + 纯白中心孔
+        ctx.globalAlpha = 0.88;
         ctx.rotate(pr.spin);
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = '#78350F';
-        ctx.lineWidth = 2.5;
         ctx.beginPath();
         for (var k = 0; k < 16; k++) {
           var a = (k / 16) * Math.PI * 2;
@@ -4842,51 +6194,79 @@
           else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
         }
         ctx.closePath();
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = 4.6;
+        ctx.stroke();
+        ctx.fillStyle = baseCol;
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 1.8;
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = effCol;
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius * 0.45, 0, Math.PI * 2);
+        ctx.arc(0, 0, pr.radius * 0.52, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.radius * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
         drawEffectOverlayOnProj(pr);
       } else if (pr.kind === 'crescent') {
-        // 宽幅月牙横扫波
+        // 宽幅月牙横扫波：通透亮白外光晕 + 亮青月牙 + 醒目纯白前沿弧
+        ctx.globalAlpha = 0.80;
         ctx.rotate(pr.angle);
         var aw = pr.arcWidth || 74;
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = effCol;
-        ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(-aw * 0.2, 0, aw * 0.56, -1.05, 1.05);
         ctx.arc(-aw * 0.44, 0, aw * 0.46, 0.95, -0.95, true);
         ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(-aw * 0.22, 0, aw * 0.51, -0.8, 0.8);
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 6.5;
         ctx.stroke();
-        drawEffectOverlayOnProj(pr);
-      } else if (pr.kind === 'helix') {
-        // 双股螺旋圆泡弹
         ctx.fillStyle = baseCol;
         ctx.strokeStyle = effCol;
         ctx.lineWidth = 3;
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(-aw * 0.22, 0, aw * 0.51, -0.82, 0.82);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        drawEffectOverlayOnProj(pr);
+      } else if (pr.kind === 'helix') {
+        // 双股螺旋圆泡弹：亮白外光环 + 亮紫弹体 + 大高光芯
+        ctx.globalAlpha = 0.88;
         ctx.beginPath();
         ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.fillStyle = baseCol;
+        ctx.strokeStyle = effCol;
+        ctx.lineWidth = 2.4;
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(-pr.radius * 0.3, -pr.radius * 0.3, pr.radius * 0.3, 0, Math.PI * 2);
+        ctx.arc(0, 0, pr.radius * 0.42, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1;
         drawEffectOverlayOnProj(pr);
       } else {
-        // 普通杂物弹 / 冰核
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = '#451A03';
-        ctx.lineWidth = 2.5;
+        // 普通杂物弹 / 冰核：亮白光环 + 亮琥珀芯（与黑红尖刺敌弹形成明暗反差）
         ctx.beginPath();
         ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+        ctx.fillStyle = '#F59E0B';
+        ctx.strokeStyle = '#FDE68A';
+        ctx.lineWidth = 2;
         ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.radius * 0.42, 0, Math.PI * 2);
+        ctx.fill();
         drawEffectOverlayOnProj(pr);
       }
       ctx.restore();
@@ -5057,23 +6437,6 @@
     ctx.restore();
   }
 
-  function drawTouchJoystick() {
-    var inp = state.input;
-    if (!inp.active || state.mode !== 'playing') return;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(138, 75, 22, 0.22)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(inp.originX, inp.originY, 36, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 107, 139, 0.35)';
-    ctx.beginPath();
-    ctx.arc(inp.originX + inp.dirX * Math.min(32, inp.mag * 32), inp.originY + inp.dirY * Math.min(32, inp.mag * 32), 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
   function drawRoundRect(x, y, w, h, r) {
     var rr = Math.min(r, w * 0.5, h * 0.5);
     ctx.beginPath();
@@ -5123,8 +6486,9 @@
       bellyTextEl.textContent = (isCompact ? '肚 ' : '肚量 ') + p.bellyWeight + '/' + p.bellyMax;
     }
 
-    // 配方栏
+    // 配方栏（有货显示喷法；空肚时顺带显示自动瞄准对象）
     var recipe = getBellyRecipe();
+    var lockedT = findTargetByUid(state.targetUid);
     var html = '';
     if (recipe.shapeId) {
       var sDef = CONFIG.monsters[recipe.shapeId];
@@ -5134,6 +6498,8 @@
         html += '<span class="recipe-arrow">+</span><span class="recipe-slot"><span class="recipe-dot" style="background:' + eDef.color + '"></span>' + eDef.name + '</span>';
       }
       html += '<span class="recipe-name">' + getComboLabel(recipe) + '</span>';
+    } else if (recipe.totalWeight <= 0 && lockedT && state.mode === 'playing') {
+      html = '<span class="recipe-name">按住吸一圈 · 松手自动打 ' + getTargetLogName(lockedT) + '</span>';
     } else {
       html = '<span class="recipe-name">' + getComboLabel(recipe) + '</span>';
     }
@@ -5152,110 +6518,219 @@
   }
 
   /* =========================================================================
-   * 输入事件（Pointer Events 统一手机触摸与 PC 鼠标，兼顾旧版 Touch）
+   * 输入事件（全屏可起手、浮动跟随摇杆、按钮以外均响应、切波/选道具不断触）
    * ========================================================================= */
-  function clientToRoom(clientX, clientY) {
-    var rect = canvas.getBoundingClientRect();
-    return {
-      x: (clientX - rect.left) / (rect.width || 1) * CONFIG.roomWidth,
-      y: (clientY - rect.top) / (rect.height || 1) * CONFIG.roomHeight
-    };
+  var heldPointer = {
+    active: false,
+    pointerId: null,
+    originX: 0,
+    originY: 0,
+    curX: 0,
+    curY: 0,
+    knobDx: 0,
+    knobDy: 0,
+    dirX: 0,
+    dirY: 0,
+    mag: 0
+  };
+
+  function updateTouchStickVisual() {
+    if (!touchStickEl || !touchKnobEl) return;
+    if (heldPointer.active && state && state.mode === 'playing' && !state.bossSwallowAnim) {
+      touchStickEl.classList.add('show');
+      touchStickEl.style.left = heldPointer.originX + 'px';
+      touchStickEl.style.top = heldPointer.originY + 'px';
+      touchKnobEl.style.transform = 'translate(' + heldPointer.knobDx + 'px,' + heldPointer.knobDy + 'px)';
+    } else {
+      touchStickEl.classList.remove('show');
+    }
   }
 
-  function handleDown(clientX, clientY, pid) {
-    ensureAudio();
-    if (state.mode !== 'playing' || state.bossSwallowAnim) return;
-    var pt = clientToRoom(clientX, clientY);
-    state.input.active = true;
-    state.input.pointerId = pid;
-    state.input.originX = pt.x;
-    state.input.originY = pt.y;
-    state.input.curX = pt.x;
-    state.input.curY = pt.y;
-    state.input.dirX = 0;
-    state.input.dirY = 0;
-    state.input.mag = 0;
-    // 如果点击位置离主角有一定距离，初始朝向直接对准手指方向，单手点吸更直觉
-    var dx = pt.x - state.player.x;
-    var dy = pt.y - state.player.y;
-    if (dx * dx + dy * dy > 144) {
-      state.player.aimAngle = Math.atan2(dy, dx);
+  function syncHeldPointerToState() {
+    if (!state) return;
+    if (heldPointer.active && state.mode === 'playing' && !state.bossSwallowAnim) {
+      state.input.active = true;
+      state.input.pointerId = heldPointer.pointerId;
+      state.input.originX = heldPointer.originX;
+      state.input.originY = heldPointer.originY;
+      state.input.curX = heldPointer.curX;
+      state.input.curY = heldPointer.curY;
+      state.input.dirX = heldPointer.dirX;
+      state.input.dirY = heldPointer.dirY;
+      state.input.mag = heldPointer.mag;
+      state.player.inhaling = true;
+    } else {
+      state.input.active = false;
+      state.input.pointerId = null;
+      state.input.mag = 0;
+      if (state.player) state.player.inhaling = false;
     }
+    updateTouchStickVisual();
+  }
+
+  function cancelHeldPointer() {
+    var pid = heldPointer.pointerId;
+    heldPointer.active = false;
+    heldPointer.pointerId = null;
+    heldPointer.knobDx = 0;
+    heldPointer.knobDy = 0;
+    heldPointer.dirX = 0;
+    heldPointer.dirY = 0;
+    heldPointer.mag = 0;
+    if (pid !== null && document.body && document.body.hasPointerCapture && document.body.hasPointerCapture(pid)) {
+      try { document.body.releasePointerCapture(pid); } catch (err) {}
+    }
+    if (state) {
+      state.input.active = false;
+      state.input.pointerId = null;
+      state.input.mag = 0;
+      if (state.player) state.player.inhaling = false;
+    }
+    updateTouchStickVisual();
+  }
+
+  function isInteractiveUiTarget(target) {
+    if (!target) return false;
+    var el = target.nodeType === 1 ? target : target.parentElement;
+    while (el) {
+      var tag = el.tagName;
+      if (tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'A') return true;
+      if (el.className && typeof el.className === 'string' && el.className.indexOf('card') >= 0) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function handleDown(clientX, clientY, pid, target) {
+    if (isInteractiveUiTarget(target)) return false;
+    if (heldPointer.active) return false;
+    ensureAudio();
+    if (state.mode !== 'playing' || state.bossSwallowAnim) return false;
+    heldPointer.active = true;
+    heldPointer.pointerId = pid;
+    heldPointer.originX = clientX;
+    heldPointer.originY = clientY;
+    heldPointer.curX = clientX;
+    heldPointer.curY = clientY;
+    heldPointer.knobDx = 0;
+    heldPointer.knobDy = 0;
+    heldPointer.dirX = 0;
+    heldPointer.dirY = 0;
+    heldPointer.mag = 0;
+    syncHeldPointerToState();
+    return true;
   }
 
   function handleMove(clientX, clientY, pid) {
-    if (!state.input.active) return;
-    if (pid !== null && state.input.pointerId !== null && pid !== state.input.pointerId) return;
-    var pt = clientToRoom(clientX, clientY);
-    state.input.curX = pt.x;
-    state.input.curY = pt.y;
-    var dx = pt.x - state.input.originX;
-    var dy = pt.y - state.input.originY;
+    if (!heldPointer.active) return;
+    if (pid !== null && heldPointer.pointerId !== null && pid !== heldPointer.pointerId) return;
+    heldPointer.curX = clientX;
+    heldPointer.curY = clientY;
+    var radius = CONFIG.player.thumbRadius;
+    var dead = CONFIG.player.thumbDeadZone;
+    var minStr = CONFIG.player.thumbMinStrength;
+    var dx = clientX - heldPointer.originX;
+    var dy = clientY - heldPointer.originY;
     var d = Math.sqrt(dx * dx + dy * dy);
-    if (d > 4) {
-      state.input.dirX = dx / d;
-      state.input.dirY = dy / d;
-      state.input.mag = Math.min(1, d / 44);
-    } else {
-      state.input.mag = 0;
+    if (d > radius) {
+      // 超过 24px 行程时摇杆中心紧跟手指，反向轻拉立刻换向
+      dx = (dx / d) * radius;
+      dy = (dy / d) * radius;
+      heldPointer.originX = clientX - dx;
+      heldPointer.originY = clientY - dy;
+      d = radius;
     }
+    heldPointer.knobDx = dx;
+    heldPointer.knobDy = dy;
+    if (d <= dead) {
+      heldPointer.dirX = 0;
+      heldPointer.dirY = 0;
+      heldPointer.mag = 0;
+    } else {
+      var strength = minStr + (1 - minStr) * Math.min(1, (d - dead) / Math.max(1, radius - dead));
+      heldPointer.dirX = dx / d;
+      heldPointer.dirY = dy / d;
+      heldPointer.mag = strength;
+    }
+    syncHeldPointerToState();
   }
 
-  function handleUp(pid) {
-    if (!state.input.active) return;
-    if (pid !== null && state.input.pointerId !== null && pid !== state.input.pointerId) return;
-    state.input.active = false;
-    state.input.pointerId = null;
-    state.input.mag = 0;
-    state.player.inhaling = false;
+  function handleUp(pid, shouldFire) {
+    if (!heldPointer.active) return;
+    if (pid !== null && heldPointer.pointerId !== null && pid !== heldPointer.pointerId) return;
+    var canSpit = shouldFire && state.mode === 'playing' && !state.bossSwallowAnim;
+    cancelHeldPointer();
     clearAllPullFlags();
-    if (state.mode === 'playing' && !state.bossSwallowAnim) {
+    if (canSpit) {
       startSpit();
     }
   }
 
   if (window.PointerEvent) {
-    canvas.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      if (canvas.setPointerCapture) {
-        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    document.body.addEventListener('pointerdown', function (e) {
+      if (typeof e.button === 'number' && e.button !== 0) return;
+      if (handleDown(e.clientX, e.clientY, e.pointerId, e.target)) {
+        e.preventDefault();
+        if (document.body.setPointerCapture) {
+          try { document.body.setPointerCapture(e.pointerId); } catch (err) {}
+        }
       }
-      handleDown(e.clientX, e.clientY, e.pointerId);
     });
     window.addEventListener('pointermove', function (e) {
-      if (state.input.active) {
+      if (heldPointer.active) {
         handleMove(e.clientX, e.clientY, e.pointerId);
       }
     });
     window.addEventListener('pointerup', function (e) {
-      handleUp(e.pointerId);
+      handleUp(e.pointerId, true);
     });
     window.addEventListener('pointercancel', function (e) {
-      handleUp(e.pointerId);
+      handleUp(e.pointerId, false);
     });
   } else {
-    canvas.addEventListener('touchstart', function (e) {
-      e.preventDefault();
+    document.body.addEventListener('touchstart', function (e) {
       var t = e.changedTouches[0];
-      if (t) handleDown(t.clientX, t.clientY, t.identifier);
+      if (t && handleDown(t.clientX, t.clientY, t.identifier, e.target)) {
+        e.preventDefault();
+      }
     }, { passive: false });
     window.addEventListener('touchmove', function (e) {
-      if (!state.input.active) return;
-      var t = e.changedTouches[0];
-      if (t) handleMove(t.clientX, t.clientY, t.identifier);
+      if (!heldPointer.active) return;
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        if (t.identifier === heldPointer.pointerId) {
+          handleMove(t.clientX, t.clientY, t.identifier);
+          break;
+        }
+      }
     }, { passive: false });
     window.addEventListener('touchend', function (e) {
-      var t = e.changedTouches[0];
-      handleUp(t ? t.identifier : null);
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        if (t.identifier === heldPointer.pointerId) {
+          handleUp(t.identifier, true);
+          break;
+        }
+      }
     });
-    canvas.addEventListener('mousedown', function (e) {
-      handleDown(e.clientX, e.clientY, 0);
+    window.addEventListener('touchcancel', function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        if (t.identifier === heldPointer.pointerId) {
+          handleUp(t.identifier, false);
+          break;
+        }
+      }
+    });
+    document.body.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      handleDown(e.clientX, e.clientY, 0, e.target);
     });
     window.addEventListener('mousemove', function (e) {
       handleMove(e.clientX, e.clientY, 0);
     });
     window.addEventListener('mouseup', function () {
-      handleUp(0);
+      handleUp(0, true);
     });
   }
 
@@ -5272,6 +6747,33 @@
     soundEnabled = !soundEnabled;
     this.textContent = soundEnabled ? '声' : '静';
   });
+  document.getElementById('btnLog').addEventListener('click', function () {
+    if (logOverlay.classList.contains('show')) {
+      closeLogOverlay();
+    } else {
+      openLogOverlay();
+    }
+  });
+  document.getElementById('btnEndCopyLog').addEventListener('click', function () {
+    handleCopyLogs('end');
+  });
+  document.getElementById('btnEndViewLog').addEventListener('click', function () {
+    openLogOverlay();
+  });
+  document.getElementById('btnLogCopy').addEventListener('click', function () {
+    handleCopyLogs('modal');
+  });
+  document.getElementById('btnLogSelect').addEventListener('click', function () {
+    try {
+      logTextAreaEl.focus();
+      logTextAreaEl.select();
+      logTextAreaEl.setSelectionRange(0, logTextAreaEl.value.length);
+      showCopyFeedback(logCopyFeedbackEl, true, '已全选全文，按 Ctrl+C 或系统菜单复制即可。');
+    } catch (e) {}
+  });
+  document.getElementById('btnCloseLog').addEventListener('click', function () {
+    closeLogOverlay();
+  });
 
   // 试玩快捷面板
   function initLabPanel() {
@@ -5283,7 +6785,7 @@
         b.className = 'lab-chip';
         b.textContent = '+1 ' + item.name;
         b.addEventListener('click', function () {
-          grantItem(item.id);
+          grantItem(item.id, 'lab');
           updateHUD();
         });
         labItemsEl.appendChild(b);
@@ -5301,8 +6803,7 @@
     }
     modeBeforeLab = state.mode;
     state.mode = 'lab';
-    state.input.active = false;
-    state.player.inhaling = false;
+    cancelHeldPointer();
     labOverlay.classList.add('show');
   });
   document.getElementById('btnCloseLab').addEventListener('click', function () {
@@ -5387,6 +6888,12 @@
     getConfig: function () {
       return CONFIG;
     },
+    getRunLogText: function () {
+      return buildAllRunLogsText();
+    },
+    getRunHistory: function () {
+      return runHistory;
+    },
     getRawState: function () {
       return state;
     },
@@ -5434,6 +6941,12 @@
         bossSwallowing: !!state.bossSwallowAnim,
         items: Object.assign({}, state.items),
         stats: Object.assign({}, state.stats),
+        targetUid: state.targetUid,
+        targetName: (function () {
+          var t = findTargetByUid(state.targetUid);
+          return t ? getTargetLogName(t) : null;
+        })(),
+        stickVisible: !!(touchStickEl && touchStickEl.classList.contains('show')),
         recipeLabel: getComboLabel(getBellyRecipe()),
         canvasRect: (function () {
           var r = canvas.getBoundingClientRect();
@@ -5490,6 +7003,8 @@
       t2.weight = 12; t2.maxWeight = 12; t2.spitTimer = 99; t2.aiTimer = 99;
       var t3 = spawnMonster('ice', 265, 165, false);
       t3.weight = 12; t3.maxWeight = 12; t3.spitTimer = 99; t3.aiTimer = 99;
+      state.targetUid = t1.uid;
+      updateAutoAim();
       state.hudDirty = true;
     },
     setupBigVsSmallArena: function (modeType) {
