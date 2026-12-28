@@ -139,6 +139,10 @@
     background: #F43F5E;
   }
 
+  .belly-bar.full-pop {
+    border-color: #F59E0B;
+  }
+
   .belly-bar.empty {
     border-color: #F59E0B;
   }
@@ -749,7 +753,7 @@
     </div>
     <div class="hud-row">
       <div class="recipe-strip" id="recipeStrip">
-        <span class="recipe-name">全屏按住拖动走位吸怪 · 松手自动对准喷</span>
+        <span class="recipe-name">全屏按住一口口吸怪 · 满了松手自动喷</span>
       </div>
       <div class="items-strip" id="itemsStrip"></div>
     </div>
@@ -757,7 +761,7 @@
 
   <div class="stage-wrap" id="stageWrap">
     <canvas id="gameCanvas"></canvas>
-    <div class="thumb-hint" id="thumbHint">下方空白也能按住拖动 · 身边一圈自动吸 · 松手自动对准喷</div>
+    <div class="thumb-hint" id="thumbHint">下方空白也能按住拖动 · 近的先一口口吸 · 满了松手自动喷</div>
   </div>
 
   <div class="touch-stick" id="touchStick" aria-hidden="true">
@@ -770,11 +774,11 @@
       <div class="card-title">吸喷肉鸽 · 色块试玩</div>
       <div class="card-sub">白蓝小机甲 · 只看重量 · 先吞定形状，后吞定效果</div>
       <div class="tips-box">
-        <div>1. <b>全屏单指操作</b>：手指只管走路（房间外空白也能按），<b>按住</b>自动吸身边一圈（近的先吞），<b>松手</b>自动对准敌人喷出！</div>
+        <div>1. <b>全屏单指操作</b>：手指只管走路（房间外空白也能按），<b>按住</b>装得下才吸身边一圈（近的先拉，怪和杂物最多同时拉 3 个、一口一口咽；被吸过的怪和敌弹停吸后 1 秒内碰人不伤、轻轻弹开），满了看清听清提示<b>松手</b>自动对准喷出！</div>
         <div>2. <b>只看重量</b>：青绿角标代表现在能吸，深灰红框与粗铁边代表太重装不下。怪、场景、BOSS 被打就变轻。</div>
-        <div>3. <b>敌我一眼分清</b>：白蓝机甲是自己，亮白光晕招式（含留在地上的地刺/火圈/霜环/毒潭）是自己喷的，<b>深红黑刺球</b>是会伤人的敌弹（带青绿细环时可吸，满肚会被打中）。</div>
+        <div>3. <b>敌我一眼分清</b>：白蓝机甲是自己，亮白光晕招式（含留在地上的地刺/火圈/霜环/毒潭）是自己喷的，<b>深红黑刺球</b>是会伤人的敌弹（带青绿细环时可吸，没吸过的满肚会被打中）。</div>
         <div>4. <b>36 种喷法</b>：走近想先吞的怪定形状，后吞定效果（例：辣椒/齿轮配灼烧分裂打单体强，水母/冰块配闪电毒潭清群怪强）。</div>
-        <div>5. <b>挨打掉件与吞 BOSS</b>：有货先挡刀，空肚掉机甲件（几秒内吸回装上）；把 BOSS 打到重量 ≤ 肚量一口吞掉获胜！</div>
+        <div>5. <b>挨打掉货与吞 BOSS</b>：肚里有货先挡刀，小怪或敌弹从最后吞的撞掉 2 点重量（头两只喷法不易丢），被 BOSS 撞到才会全掉光；空肚挨打掉机甲件（小怪/敌弹掉 2、BOSS 掉 5，几秒内吸回装上）；把 BOSS 打到重量 ≤ 肚量一口吞掉获胜！</div>
       </div>
       <button class="btn-primary" id="btnStart" type="button">开始试玩</button>
     </div>
@@ -863,8 +867,8 @@
     // 主角基础参数
     player: {
       bodyWeightMax: 10,        // 主角机甲体重（拆成 10 个零件，掉光才输）
-      hitLossMonster: 1,        // 空肚被小怪或敌弹撞到掉的体重
-      hitLossBoss: 3,           // 空肚被 BOSS 撞到掉的体重
+      hitLossMonster: 2,        // 空肚被小怪或敌弹撞到掉的体重
+      hitLossBoss: 5,           // 空肚被 BOSS 撞到掉的体重
       limbLifetime: 3.2,        // 撞掉的零件在地上保留多久（秒），超时消失
       limbPickupDelay: 0.72,    // 刚撞掉飞出后多久可重新吸回装上
       bellyMax: 10,             // 初始肚量上限（缺件不变）
@@ -877,13 +881,16 @@
       monsterPullFactor: 0.90,  // 活怪轻微挣扎系数
       heavyPullFactor: 0.34,    // 接近肚量的大东西吸力系数（吸得慢、有拉扯感）
       swallowDist: 28,          // 吸到身边多大距离吞下去
+      maxPullCount: 3,          // 怪和场景杂物同时最多往过拉的个数（近的优先）
+      swallowInterval: 0.2,     // 怪和场景杂物每两口至少间隔（秒）
+      pullSafeDuration: 1.0,    // 被吸过的怪和敌弹，停吸后碰到主角不伤人的保护时长（秒）
       thumbRadius: 24,          // 浮动摇杆行程半径（CSS像素，超出即跟随中心）
       thumbDeadZone: 3,         // 摇杆死区（CSS像素）
       thumbMinStrength: 0.35,   // 起步最低速度系数（消除起步粘滞）
       invulnDuration: 0.48,     // 空肚掉零件后的无敌时间（秒）
-      bellyHitInvuln: 0.18,     // 肚里有货挡刀后的短暂保护时间（秒）
+      bellyHitInvuln: 0.5,      // 肚里有货挡刀后的保护时间（秒）
       startGraceTime: 0.40,     // 开局安全保护时间（秒）
-      hitDropRatio: 1.0,        // 有肚量时挨打撞掉肚里的东西（下一次再挨打才会伤体重）
+      bellyHitDropWeight: 2,    // 小怪/敌弹打中时从最后吞的开始撞掉的总重量
       droppedPickupDelay: 1.45  // 挨打撞出来的东西过多久可重新吸回
     },
 
@@ -964,7 +971,7 @@
     // BOSS 参数（纯重量，打到 <= 肚量即可一口吞掉）
     boss: {
       name: '铁肚大王',
-      weight: 380,
+      weight: 520,
       maxRadius: 56,
       minRadius: 23,
       moveSpeed: 122,
@@ -1004,15 +1011,21 @@
       }
     ],
 
-    // 樱井式打击感参数（顿帧帧数按 60fps 折算秒）
+    // 打击感参数（全局停顿仅留给吞 BOSS；普通命中改为单只受击停顿；抖屏仅留短促脉冲）
     juice: {
-      hitStopLight: 2 / 60,
-      hitStopMed: 4 / 60,
-      hitStopHeavy: 6 / 60,
       hitStopBossSwallow: 14 / 60,
-      shakeMed: 4.5,
-      shakeHeavy: 9.5,
-      shakeBossCrash: 11.5
+      targetHitPauseLight: 0.045,
+      targetHitPauseMed: 0.065,
+      targetHitPauseHeavy: 0.09,
+      shakeHitMag: 7.5,
+      shakeHitDur: 0.11,
+      shakeMegaMag: 6.5,
+      shakeMegaDur: 0.11,
+      shakeBossCrashMag: 10.0,
+      shakeBossCrashDur: 0.13,
+      shakeBossSwallowMag: 11.0,
+      shakeBossSwallowDur: 0.20,
+      shakeCooldown: 0.20
     },
 
     // 性能硬上限（保证 5 道具全拿叠层 + 6x CPU 降速也绝不卡死）
@@ -1030,7 +1043,7 @@
    * 视口与兼容初始化（Chrome 61 基线）
    * ========================================================================= */
   var canvas = document.getElementById('gameCanvas');
-  var ctx = canvas.getContext('2d');
+  var ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
   var stageWrap = document.getElementById('stageWrap');
   var thumbHintEl = document.getElementById('thumbHint');
   var touchStickEl = document.getElementById('touchStick');
@@ -1061,6 +1074,29 @@
 
   var viewScale = 1;
   var viewDpr = 1;
+  var bgCacheNormal = null;
+  var bgCacheBounce = null;
+  var bgCacheKey = '';
+  var badgeCache = {};
+  var badgeCacheCount = 0;
+  var badgeCacheScaleKey = '';
+  var enemyProjSpriteCache = {};
+  var enemyProjSpriteScaleKey = '';
+  var crumbSpriteCache = {};
+  var crumbSpriteScaleKey = '';
+
+  function invalidateStaticCaches() {
+    bgCacheNormal = null;
+    bgCacheBounce = null;
+    bgCacheKey = '';
+    badgeCache = {};
+    badgeCacheCount = 0;
+    badgeCacheScaleKey = '';
+    enemyProjSpriteCache = {};
+    enemyProjSpriteScaleKey = '';
+    crumbSpriteCache = {};
+    crumbSpriteScaleKey = '';
+  }
 
   function syncAppHeight() {
     var h = window.innerHeight || document.documentElement.clientHeight;
@@ -1080,12 +1116,18 @@
     var scale = Math.min(availW / CONFIG.roomWidth, availH / CONFIG.roomHeight);
     var cssW = Math.floor(CONFIG.roomWidth * scale);
     var cssH = Math.floor(CONFIG.roomHeight * scale);
-    viewScale = cssW / CONFIG.roomWidth;
-    viewDpr = Math.min(window.devicePixelRatio || 1, 2);
+    var nextScale = cssW / CONFIG.roomWidth;
+    var nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    var nextW = Math.round(cssW * nextDpr);
+    var nextH = Math.round(cssH * nextDpr);
+    var sizeChanged = (canvas.width !== nextW || canvas.height !== nextH || viewScale !== nextScale || viewDpr !== nextDpr);
+    viewScale = nextScale;
+    viewDpr = nextDpr;
     canvas.style.width = cssW + 'px';
     canvas.style.height = cssH + 'px';
-    canvas.width = Math.round(cssW * viewDpr);
-    canvas.height = Math.round(cssH * viewDpr);
+    if (canvas.width !== nextW) canvas.width = nextW;
+    if (canvas.height !== nextH) canvas.height = nextH;
+    if (sizeChanged) invalidateStaticCaches();
     if (thumbHintEl) {
       thumbHintEl.style.display = (rect.height - cssH - 12 >= 24) ? 'block' : 'none';
     }
@@ -1098,17 +1140,34 @@
   syncAppHeight();
 
   /* =========================================================================
-   * 轻量 Web Audio 合成音效（零外部资源、快速达峰少残响）
+   * 轻量 Web Audio 合成音效（同类合并去重 + 并发上限，密集命中不糊且不卡顿）
    * ========================================================================= */
   var soundEnabled = true;
   var audioCtx = null;
+  var masterGain = null;
+  var sfxLastMs = {};
+  var activeVoiceEnds = [];
+  var MAX_ACTIVE_VOICES = 6;
+  var audioStats = { created: 0, coalesced: 0 };
+
+  function nowMsPerf() {
+    return (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  }
 
   function ensureAudio() {
     if (!soundEnabled) return null;
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
-        try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+        try {
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.85, audioCtx.currentTime);
+          masterGain.connect(audioCtx.destination);
+        } catch (e) {
+          audioCtx = null;
+          masterGain = null;
+        }
       }
     }
     if (audioCtx && audioCtx.state === 'suspended') {
@@ -1117,11 +1176,34 @@
     return audioCtx;
   }
 
-  function playTone(type, freqStart, freqEnd, dur, vol) {
+  function playTone(key, type, freqStart, freqEnd, dur, vol, minGapMs, priority) {
+    if (!soundEnabled) return;
+    var nowMs = nowMsPerf();
+    if (minGapMs > 0 && sfxLastMs[key] && (nowMs - sfxLastMs[key] < minGapMs)) {
+      audioStats.coalesced++;
+      return;
+    }
     var ac = ensureAudio();
     if (!ac) return;
     try {
       var now = ac.currentTime;
+      // 清理已播完的并发槽，防止密集命中同时叠太多发声节点
+      var writeIdx = 0;
+      for (var i = 0; i < activeVoiceEnds.length; i++) {
+        if (activeVoiceEnds[i] > now) {
+          activeVoiceEnds[writeIdx++] = activeVoiceEnds[i];
+        }
+      }
+      activeVoiceEnds.length = writeIdx;
+      if (activeVoiceEnds.length >= MAX_ACTIVE_VOICES && !priority) {
+        audioStats.coalesced++;
+        return;
+      }
+
+      sfxLastMs[key] = nowMs;
+      if (key === 'hit_heavy') {
+        sfxLastMs['hit_light'] = nowMs;
+      }
       var osc = ac.createOscillator();
       var gain = ac.createGain();
       osc.type = type;
@@ -1131,52 +1213,68 @@
       gain.gain.linearRampToValueAtTime(vol, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
       osc.connect(gain);
-      gain.connect(ac.destination);
+      gain.connect(masterGain || ac.destination);
       osc.start(now);
       osc.stop(now + dur + 0.01);
+      activeVoiceEnds.push(now + dur + 0.015);
+      audioStats.created++;
     } catch (e) {}
   }
 
-  function sfxSwallow(comboCount, isBig) {
+  function sfxSwallow(comboCount, isBig, fillRatio) {
     if (isBig) {
-      playTone('triangle', 160, 520, 0.16, 0.16);
+      playTone('swallow_big', 'triangle', 165, 560, 0.16, 0.16, 65, true);
     } else {
-      var pitch = 280 + Math.min(comboCount, 10) * 42;
-      playTone('sine', pitch, pitch * 1.45, 0.075, 0.11);
+      var ratio = typeof fillRatio === 'number' ? clamp(fillRatio, 0, 1) : clamp((comboCount || 1) / 8, 0, 1);
+      var pitch = 290 + ratio * 310 + Math.min(comboCount || 0, 6) * 14;
+      playTone('swallow', 'triangle', pitch, pitch * 1.48, 0.085, 0.125, 45, false);
     }
+  }
+
+  function sfxBellyFull(isMega) {
+    var f1 = isMega ? 520 : 620;
+    var f2 = isMega ? 780 : 880;
+    playTone('belly_full_1', 'triangle', f1, f2, 0.11, 0.16, 140, true);
+    setTimeout(function () {
+      if (soundEnabled) {
+        playTone('belly_full_2', 'sine', f2 * 1.08, f2 * 1.38, 0.14, 0.15, 100, true);
+      }
+    }, 75);
   }
 
   function sfxSpit(isMega) {
     if (isMega) {
-      playTone('sawtooth', 240, 72, 0.19, 0.18);
+      playTone('spit_mega', 'sawtooth', 240, 72, 0.18, 0.16, 90, true);
     } else {
-      playTone('triangle', 360, 150, 0.08, 0.12);
+      playTone('spit', 'triangle', 360, 150, 0.075, 0.11, 65, false);
     }
   }
 
-  function sfxHit(heavy) {
-    if (heavy) {
-      playTone('square', 150, 48, 0.11, 0.14);
+  function sfxHit(heavy, isDot) {
+    if (isDot) {
+      playTone('hit_dot', 'sine', 210, 130, 0.035, 0.04, 180, false);
+    } else if (heavy) {
+      playTone('hit_heavy', 'square', 150, 48, 0.10, 0.13, 85, false);
     } else {
-      playTone('triangle', 260, 110, 0.055, 0.08);
+      playTone('hit_light', 'triangle', 260, 110, 0.05, 0.075, 75, false);
     }
   }
 
   function sfxBurp() {
-    playTone('sawtooth', 140, 62, 0.22, 0.16);
+    playTone('burp', 'sawtooth', 140, 62, 0.20, 0.15, 160, false);
   }
 
   function sfxMerge() {
-    playTone('sine', 420, 880, 0.16, 0.14);
+    playTone('merge', 'sine', 420, 880, 0.15, 0.13, 120, false);
   }
 
   function sfxHurt() {
-    playTone('sawtooth', 220, 75, 0.2, 0.16);
+    playTone('hurt', 'sawtooth', 220, 75, 0.18, 0.15, 120, true);
   }
 
   function sfxWin() {
-    playTone('triangle', 330, 660, 0.14, 0.15);
-    setTimeout(function () { playTone('triangle', 440, 880, 0.22, 0.16); }, 110);
+    playTone('win1', 'triangle', 330, 660, 0.14, 0.15, 0, true);
+    setTimeout(function () { playTone('win2', 'triangle', 440, 880, 0.22, 0.16, 0, true); }, 110);
   }
 
   /* =========================================================================
@@ -1250,6 +1348,9 @@
       graceTimer: CONFIG.player.startGraceTime,
       hitStop: 0,
       shakeMag: 0,
+      shakeTimer: 0,
+      shakeDuration: 0,
+      shakeCooldown: 0,
       shakeX: 0,
       shakeY: 0,
       slowMoTimer: 0,
@@ -1272,6 +1373,9 @@
         invulnTimer: 0,
         inhaling: false,
         fullFlash: 0,
+        swallowCooldown: 0,
+        swallowPulse: 0,
+        fullAlertTimer: 0,
         burpCooldown: 0,
         burpUsedThisFill: false,
         bodyWeight: CONFIG.player.bodyWeightMax,
@@ -1413,6 +1517,92 @@
     };
   }
 
+  function createRunPerf() {
+    var cssW = canvas ? (parseInt(canvas.style.width, 10) || Math.round(canvas.getBoundingClientRect().width)) : 0;
+    var cssH = canvas ? (parseInt(canvas.style.height, 10) || Math.round(canvas.getBoundingClientRect().height)) : 0;
+    return {
+      frames: 0,
+      intervalFrames: 0,
+      totalIntervalMs: 0,
+      totalWorkMs: 0,
+      maxIntervalMs: 0,
+      maxWorkMs: 0,
+      intervals: [],
+      viewportW: Math.round(window.innerWidth || document.documentElement.clientWidth || 0),
+      viewportH: Math.round(window.innerHeight || document.documentElement.clientHeight || 0),
+      canvasCssW: cssW,
+      canvasCssH: cssH,
+      canvasW: canvas ? canvas.width : 0,
+      canvasH: canvas ? canvas.height : 0,
+      dpr: round1(window.devicePixelRatio || 1),
+      renderDpr: round1(viewDpr)
+    };
+  }
+
+  function recordRunPerfSample(run, workMs, intervalMs) {
+    if (!run || run.ended || !run.perf) return;
+    var pf = run.perf;
+    pf.frames++;
+    pf.totalWorkMs += workMs;
+    if (workMs > pf.maxWorkMs) pf.maxWorkMs = workMs;
+    if (intervalMs > 0 && intervalMs < 2000) {
+      pf.intervalFrames++;
+      pf.totalIntervalMs += intervalMs;
+      if (intervalMs > pf.maxIntervalMs) pf.maxIntervalMs = intervalMs;
+      if (pf.intervals.length < 36000) {
+        pf.intervals.push(intervalMs);
+      }
+    }
+    pf.viewportW = Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
+    pf.viewportH = Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
+    pf.canvasCssW = canvas ? (parseInt(canvas.style.width, 10) || pf.canvasCssW) : pf.canvasCssW;
+    pf.canvasCssH = canvas ? (parseInt(canvas.style.height, 10) || pf.canvasCssH) : pf.canvasCssH;
+    pf.canvasW = canvas ? canvas.width : pf.canvasW;
+    pf.canvasH = canvas ? canvas.height : pf.canvasH;
+    pf.dpr = round1(window.devicePixelRatio || 1);
+    pf.renderDpr = round1(viewDpr);
+  }
+
+  function summarizeRunPerf(pf) {
+    if (!pf) return null;
+    var ints = pf.intervals ? pf.intervals.slice().sort(function (a, b) { return a - b; }) : [];
+    var n = ints.length;
+    var p95 = n > 0 ? ints[Math.min(n - 1, Math.floor(n * 0.95))] : 0;
+    var p99 = n > 0 ? ints[Math.min(n - 1, Math.floor(n * 0.99))] : 0;
+    var avgIntervalMs = pf.intervalFrames > 0 ? (pf.totalIntervalMs / pf.intervalFrames) : 0;
+    var avgFps = avgIntervalMs > 0 ? (1000 / avgIntervalMs) : 0;
+    var avgWorkMs = pf.frames > 0 ? (pf.totalWorkMs / pf.frames) : 0;
+    return {
+      frames: pf.frames,
+      intervalFrames: pf.intervalFrames,
+      avgFps: round1(avgFps),
+      avgIntervalMs: round1(avgIntervalMs),
+      p95IntervalMs: round1(p95),
+      p99IntervalMs: round1(p99),
+      maxIntervalMs: round1(pf.maxIntervalMs),
+      avgWorkMs: round1(avgWorkMs),
+      maxWorkMs: round1(pf.maxWorkMs),
+      viewportW: pf.viewportW,
+      viewportH: pf.viewportH,
+      canvasCssW: pf.canvasCssW,
+      canvasCssH: pf.canvasCssH,
+      canvasW: pf.canvasW,
+      canvasH: pf.canvasH,
+      dpr: pf.dpr,
+      renderDpr: pf.renderDpr
+    };
+  }
+
+  function formatPerfLine(summary) {
+    if (!summary) return '帧率: 暂无统计';
+    var fpsText = summary.intervalFrames > 0
+      ? ('平均' + summary.avgFps.toFixed(1) + 'fps(共' + summary.intervalFrames + '帧)')
+      : ('采样不足(' + summary.frames + '帧)');
+    var slowText = '慢帧 P95 ' + summary.p95IntervalMs.toFixed(1) + 'ms / P99 ' + summary.p99IntervalMs.toFixed(1) + 'ms / 最慢' + summary.maxIntervalMs.toFixed(1) + 'ms';
+    var sizeText = '画面' + summary.viewportW + '×' + summary.viewportH + ' 画布' + summary.canvasCssW + '×' + summary.canvasCssH + ' 像素倍率' + summary.dpr + '(渲染' + summary.renderDpr + ')';
+    return '帧率: ' + fpsText + ' | ' + slowText + ' | ' + sizeText;
+  }
+
   function startRunLog() {
     if (currentRunLog && !currentRunLog.ended) {
       finalizeRunLog('abandoned');
@@ -1434,7 +1624,9 @@
       events: [],
       spitMap: {},
       activeInhaleEvent: null,
-      lastHitSource: ''
+      lastHitSource: '',
+      perf: createRunPerf(),
+      perfSummary: null
     };
     runHistory.push(run);
     currentRunLog = run;
@@ -1677,18 +1869,22 @@
     });
   }
 
-  function logPlayerHitBelly(sourceLabel, droppedList) {
+  function logPlayerHitBelly(sourceLabel, droppedList, droppedWeight, isBossHit, isCleared) {
     if (!currentRunLog || currentRunLog.ended) return;
     var run = currentRunLog;
     sealActiveInhale(run);
     var snap = getBellySnapshot();
     var p = state.player;
     run.lastHitSource = sourceLabel || '敌方攻击';
-    var remText = snap.names.length ? (' 剩肚[' + formatBellyCompact(snap.names) + ']' + snap.weight + '/' + snap.max) : ' 肚空';
+    var lossW = round1(droppedWeight || 0);
+    var dropTag = isBossHit ? 'BOSS撞全掉光' : (isCleared ? '挡刀全掉光' : '挡刀掉');
+    var remText = snap.names.length
+      ? (' 剩' + snap.weight + '/' + snap.max + '[' + formatBellyCompact(snap.names) + ']')
+      : (' 剩0/' + snap.max + '(肚空)');
     run.events.push({
       type: 'hit_belly',
       t: round1(state.elapsed),
-      text: '挨打[' + run.lastHitSource + ']: 挡刀掉[' + compressRunLength(droppedList).join(',') + ']' + remText + ' 体重' + p.bodyWeight + '/' + p.maxBodyWeight
+      text: '挨打[' + run.lastHitSource + ']: ' + dropTag + lossW + '重[' + compressRunLength(droppedList).join(',') + ']' + remText + ' 体重' + p.bodyWeight + '/' + p.maxBodyWeight
     });
   }
 
@@ -1770,6 +1966,10 @@
     run.totalDamage = round1(state.stats.totalDamage);
     run.combosCount = Object.keys(state.stats.combosUsed).length;
     run.items = Object.assign({}, state.items);
+    run.perfSummary = summarizeRunPerf(run.perf);
+    if (run.perf) {
+      run.perf.intervals = [];
+    }
     if (outcome === 'victory') {
       run.endReason = '吞掉铁肚大王获胜';
     } else if (outcome === 'defeat') {
@@ -1828,6 +2028,8 @@
 
     lines.push('【第' + run.index + '局】' + outcomeLabel + ' | 总时长' + fmtSec(nowT) + ' | 总削重' + totalDmg + ' | 喷' + run.spitCount + '次');
     lines.push('波次用时: ' + (waveParts.length ? waveParts.join(' / ') : '无') + ' | 道具: ' + itemsSummary);
+    var perfSummary = run.ended ? run.perfSummary : summarizeRunPerf(run.perf);
+    lines.push(formatPerfLine(perfSummary));
 
     for (var ei = 0; ei < run.events.length; ei++) {
       var ev = run.events[ei];
@@ -2031,11 +2233,13 @@
       shape: def.shape,
       radius: def.radius,
       hitFlash: 0,
+      hitPause: 0,
       squashX: 1,
       squashY: 1,
       jitter: 0,
       pickupDelay: pickupDelay || 0,
       beingPulled: false,
+      waitingToSwallow: false,
       tooHeavyFlash: 0,
       fromBossCrash: !!fromBossCrash
     };
@@ -2065,6 +2269,7 @@
       spitTimer: randRange(0.55, def.spitCooldown * 0.9),
       wanderAngle: randRange(0, Math.PI * 2),
       hitFlash: 0,
+      hitPause: 0,
       burnTimer: 0,
       burnTick: 0,
       burnDmgPool: 0,
@@ -2074,6 +2279,10 @@
       jitter: 0,
       pickupDelay: pickupDelay || 0,
       beingPulled: false,
+      wasPulled: false,
+      waitingToSwallow: false,
+      safeTimer: 0,
+      bounceVfxCooldown: 0,
       tooHeavyFlash: 0,
       fromBossCrash: !!fromBossCrash,
       wobblePhase: randRange(0, Math.PI * 2)
@@ -2101,6 +2310,7 @@
       spitCooldown: 1.5,
       chargeAngle: Math.PI / 2,
       hitFlash: 0,
+      hitPause: 0,
       burnTimer: 0,
       burnTick: 0,
       burnDmgPool: 0,
@@ -2116,7 +2326,6 @@
     }
     addFloatText(state.boss.x, state.boss.y - 60, '铁肚大王 降临!', '#DC2626', 18);
     addRing(state.boss.x, state.boss.y, 18, 120, '#F43F5E', 0.45, 5);
-    triggerShake(CONFIG.juice.shakeHeavy);
   }
 
   function populateRoomProps(includeVault) {
@@ -2231,11 +2440,37 @@
     return hasGiantInBelly() || (p.bellyMax - p.bellyWeight <= 0.001);
   }
 
-  function clearAllPullFlags() {
+  function applyPullReleaseToEntity(ent, isMonster) {
+    if (!ent) return;
+    ent.safeTimer = Math.max(ent.safeTimer || 0, CONFIG.player.pullSafeDuration);
+    if (isMonster) {
+      ent.spitTimer = Math.max(ent.spitTimer || 0, CONFIG.player.pullSafeDuration);
+    }
+  }
+
+  function clearAllPullFlags(grantSafe) {
     for (var i = 0; i < state.limbs.length; i++) state.limbs[i].beingPulled = false;
-    for (var j = 0; j < state.props.length; j++) state.props[j].beingPulled = false;
-    for (var k = 0; k < state.monsters.length; k++) state.monsters[k].beingPulled = false;
-    for (var e = 0; e < state.enemyProjs.length; e++) state.enemyProjs[e].beingPulled = false;
+    for (var j = 0; j < state.props.length; j++) {
+      state.props[j].beingPulled = false;
+      state.props[j].waitingToSwallow = false;
+    }
+    for (var k = 0; k < state.monsters.length; k++) {
+      var m = state.monsters[k];
+      if (grantSafe && m.beingPulled) {
+        applyPullReleaseToEntity(m, true);
+      }
+      m.beingPulled = false;
+      m.wasPulled = false;
+      m.waitingToSwallow = false;
+    }
+    for (var e = 0; e < state.enemyProjs.length; e++) {
+      var ep = state.enemyProjs[e];
+      if (grantSafe && ep.beingPulled) {
+        applyPullReleaseToEntity(ep, false);
+      }
+      ep.beingPulled = false;
+      ep.wasPulled = false;
+    }
     if (state.boss) state.boss.beingPulled = false;
   }
 
@@ -2369,7 +2604,7 @@
 
   function getComboLabel(recipe) {
     if (recipe.totalWeight <= 0) {
-      return '按住拖动走位吸怪 · 松手自动对准喷';
+      return '按住一口口吸怪 · 满了松手自动喷';
     }
     if (!recipe.shapeId) {
       return recipe.isSingleBig ? '重物巨炮！' : '杂物连射';
@@ -2464,7 +2699,6 @@
     addPlayerStatusText('嗝~!', '#E11D48', 14);
     p.squashX = 1.34;
     p.squashY = 0.74;
-    triggerShake(4 + lv * 1.5);
     logBurpStart();
 
     // 震开敌人、削重量、吹飞敌弹、震碎近处杂物（使用快照遍历，防止掉重量删元素或补碎块导致越界/删错）
@@ -2526,14 +2760,38 @@
     if (p.bellyWeight + entry.weight > p.bellyMax + 0.001) {
       return false;
     }
+    var wasFull = isBellyFullOrLocked();
+    var prevMergeCount = state.stats.mergeTriggers;
     p.belly.push(entry);
     recomputeBelly();
     logInhaleItem(getBellyItemLogName(entry), entry.weight);
-    p.squashX = 1.24;
-    p.squashY = 0.8;
+    p.swallowPulse = 0.18;
+    p.squashX = 1.28;
+    p.squashY = 0.76;
     p.squashAngle = p.aimAngle;
-    sfxSwallow(p.belly.length, !!entry.isGiant || isGiantWeight(entry.weight));
+    addRing(p.x, p.y, p.radius + 14, Math.max(5, p.radius * 0.65), entry.color || '#14B8A6', 0.16, 3);
+    spawnParticles(p.x, p.y, entry.color || '#14B8A6', 3, 95, 0, Math.PI * 2);
+
     checkMergeInBelly();
+
+    var nowFull = isBellyFullOrLocked();
+    var mergedNow = (state.stats.mergeTriggers > prevMergeCount);
+    if (!wasFull && nowFull) {
+      p.fullAlertTimer = 0.60;
+      p.fullFlash = 0.60;
+      p.squashX = 1.36;
+      p.squashY = 1.36;
+      sfxBellyFull(!!entry.isGiant || hasGiantInBelly());
+      addRing(p.x, p.y, p.radius * 0.85, p.radius + 54, '#F59E0B', 0.34, 5);
+      addRing(p.x, p.y, p.radius * 0.75, p.radius + 36, '#F43F5E', 0.26, 3.5);
+      if (!mergedNow) {
+        addPlayerStatusText(hasGiantInBelly() ? '大招! 松手喷' : '满了! 松手喷', '#E11D48', 14);
+      }
+    } else {
+      var fillRatio = p.bellyMax > 0 ? clamp(p.bellyWeight / p.bellyMax, 0, 1) : 0;
+      sfxSwallow(p.belly.length, !!entry.isGiant || isGiantWeight(entry.weight), fillRatio);
+    }
+
     if (!deferBurp) {
       tryTriggerBurp();
     }
@@ -2611,7 +2869,7 @@
     if (isMega) {
       addPlayerStatusText(recipe.hasMerged ? '合体大招!' : '招牌大招!', '#EA580C', 13);
       fireSingleSalvo(recipe, baseDmgTotal, true, state.stats.lastSpitId, totalW, spitAng);
-      triggerShake(CONFIG.juice.shakeHeavy);
+      triggerShake(CONFIG.juice.shakeMegaMag, CONFIG.juice.shakeMegaDur, false);
     } else {
       // 小东西喷一串！后续每一发在吐出时实时重新瞄准目标，中途自己动或目标动也照样打过去
       var shots = clamp(Math.round(totalW / 2), 1, 8);
@@ -3081,7 +3339,6 @@
       var by = s0.y1 + (s0.y2 - s0.y1) * 0.6;
       triggerEffectBurst(bx, by, effects, dmg, spitId, s0.ang, salvoCtx, null);
     }
-    triggerShake(isMega ? CONFIG.juice.shakeHeavy : CONFIG.juice.shakeMed);
   }
 
   function pointSegDist(px, py, x1, y1, x2, y2) {
@@ -3364,8 +3621,15 @@
     if (sec > state.hitStop) state.hitStop = sec;
   }
 
-  function triggerShake(mag) {
-    if (mag > state.shakeMag) state.shakeMag = mag;
+  function triggerShake(mag, dur, force) {
+    if (!force && (state.shakeTimer > 0 || state.shakeCooldown > 0)) return;
+    var d = dur || 0.11;
+    if (force || mag >= state.shakeMag) {
+      state.shakeMag = mag;
+      state.shakeDuration = d;
+      state.shakeTimer = d;
+      state.shakeCooldown = CONFIG.juice.shakeCooldown;
+    }
   }
 
   function spawnParticles(x, y, color, count, speed, baseAng, spread) {
@@ -3513,7 +3777,7 @@
     }
   }
 
-  function damageEntity(target, rawDmg, hitAng, tier, countToSpit, spitId, fromBossCrash, logSpitId) {
+  function damageEntity(target, rawDmg, hitAng, tier, countToSpit, spitId, fromBossCrash, logSpitId, isDot) {
     if (!target || target.weight <= 0) return;
     var dmg = Math.max(0.1, rawDmg);
     // 霜冻目标吃破冰增伤 +32%
@@ -3537,36 +3801,34 @@
       logDamageHit(target, logApplied, killedForLog, spitId || logSpitId, logRemWeight);
     }
 
-    // 樱井第 0 帧反馈：受击闪白 + 挤压变形 + 横抖 + 命中亮芯 + 顿帧 + 短音
-    target.hitFlash = 0.14;
-    target.squashX = tier === 'heavy' ? 1.36 : 1.22;
-    target.squashY = tier === 'heavy' ? 0.70 : 0.82;
-    target.jitter = tier === 'heavy' ? 0.14 : 0.08;
-
-    // 击退
-    var kb = tier === 'heavy' ? 150 : (tier === 'med' ? 85 : 42);
-    if (target.kind === 'boss') kb *= 0.28;
-    target.vx = (target.vx || 0) + Math.cos(hitAng) * kb;
-    target.vy = (target.vy || 0) + Math.sin(hitAng) * kb;
-
-    // 接触亮点
-    var hx = target.x - Math.cos(hitAng) * (target.radius * 0.55);
-    var hy = target.y - Math.sin(hitAng) * (target.radius * 0.55);
-    addRing(hx, hy, 4, tier === 'heavy' ? 32 : 20, '#FFFFFF', 0.16, 3);
-    spawnParticles(hx, hy, '#FEF08A', tier === 'heavy' ? 8 : 4, 145, hitAng + Math.PI, 1.3);
-    addDamageFloatText(target, dmg, tier);
-
-    if (tier === 'heavy') {
-      triggerHitStop(CONFIG.juice.hitStopHeavy);
-      triggerShake(CONFIG.juice.shakeHeavy);
-      sfxHit(true);
-    } else if (tier === 'med') {
-      triggerHitStop(CONFIG.juice.hitStopMed);
-      triggerShake(CONFIG.juice.shakeMed * 0.75);
-      sfxHit(false);
+    // 受击反馈全部留在被打的那只身上（不停全场、不抖屏；持续伤害连单只停顿也不要）
+    if (isDot) {
+      target.hitFlash = Math.max(target.hitFlash || 0, 0.07);
+      addDamageFloatText(target, dmg, 'light');
+      sfxHit(false, true);
     } else {
-      triggerHitStop(CONFIG.juice.hitStopLight);
-      sfxHit(false);
+      target.hitFlash = tier === 'heavy' ? 0.16 : 0.13;
+      target.squashX = tier === 'heavy' ? 1.38 : (tier === 'med' ? 1.28 : 1.22);
+      target.squashY = tier === 'heavy' ? 0.68 : (tier === 'med' ? 0.76 : 0.82);
+      target.jitter = tier === 'heavy' ? 0.14 : 0.09;
+      var pauseDur = tier === 'heavy'
+        ? CONFIG.juice.targetHitPauseHeavy
+        : (tier === 'med' ? CONFIG.juice.targetHitPauseMed : CONFIG.juice.targetHitPauseLight);
+      target.hitPause = Math.max(target.hitPause || 0, pauseDur);
+
+      // 击退
+      var kb = tier === 'heavy' ? 150 : (tier === 'med' ? 85 : 42);
+      if (target.kind === 'boss') kb *= 0.28;
+      target.vx = (target.vx || 0) + Math.cos(hitAng) * kb;
+      target.vy = (target.vy || 0) + Math.sin(hitAng) * kb;
+
+      // 接触亮点
+      var hx = target.x - Math.cos(hitAng) * (target.radius * 0.55);
+      var hy = target.y - Math.sin(hitAng) * (target.radius * 0.55);
+      addRing(hx, hy, 4, tier === 'heavy' ? 32 : 20, '#FFFFFF', 0.16, 3);
+      spawnParticles(hx, hy, '#FEF08A', tier === 'heavy' ? 8 : 4, 145, hitAng + Math.PI, 1.3);
+      addDamageFloatText(target, dmg, tier);
+      sfxHit(tier === 'heavy', false);
     }
 
     // 重量变轻 → 尺寸同步变小 + 掉下可吸碎块！
@@ -3637,7 +3899,7 @@
     return lb;
   }
 
-  function hitPlayer(fromX, fromY, hitLoss, sourceLabel) {
+  function hitPlayer(fromX, fromY, hitLoss, sourceLabel, isBossHit) {
     var p = state.player;
     if (state.mode !== 'playing') return;
     if (p.invulnTimer > 0 || state.graceTimer > 0) return;
@@ -3649,37 +3911,100 @@
     p.jitterTimer = 0.18;
     p.vx += Math.cos(ang) * 210;
     p.vy += Math.sin(ang) * 210;
-    triggerHitStop(CONFIG.juice.hitStopHeavy);
-    triggerShake(CONFIG.juice.shakeHeavy);
+    triggerShake(CONFIG.juice.shakeHitMag, CONFIG.juice.shakeHitDur, true);
     sfxHurt();
     state.stats.playerHits++;
 
-    // 1. 肚子里有东西 → 先撞掉肚子里的东西，体重和机甲零件完全不变！
+    // 1. 肚子里有东西 → 先挡刀：被 BOSS 撞到全部掉光；小怪/敌弹从最后吞的开始一共撞掉 2 点重量
     if (p.belly.length > 0 && p.bellyWeight > 0) {
       state.stats.hitsOnBelly++;
       p.invulnTimer = CONFIG.player.bellyHitInvuln;
-      var dropCount = Math.max(1, Math.ceil(p.belly.length * CONFIG.player.hitDropRatio));
       var droppedLogList = [];
-      for (var i = 0; i < dropCount && p.belly.length > 0; i++) {
-        var dropped = p.belly.pop();
-        droppedLogList.push(getBellyItemLogName(dropped) + '(' + round1(dropped.weight) + ')');
+      var droppedWeight = 0;
+
+      function ejectWholeBellyEntry(dropped) {
         var da = ang + randRange(-1.2, 1.2);
         var sp = randRange(130, 220);
         if (dropped.kind === 'monster') {
           var m = spawnMonster(dropped.monsterId, p.x + Math.cos(da) * 24, p.y + Math.sin(da) * 24, dropped.isBig, CONFIG.player.droppedPickupDelay, dropped.fromBossCrash);
           m.crashCountedSwallow = !!dropped.crashCountedSwallow;
           m.weight = Math.min(m.maxWeight, dropped.weight);
+          var mRatio = clamp(m.weight / m.maxWeight, 0.45, 1);
+          m.radius = Math.max(11, m.baseRadius * (0.55 + 0.45 * Math.sqrt(mRatio)));
           m.vx = Math.cos(da) * sp;
           m.vy = Math.sin(da) * sp;
         } else {
-          var cp = spawnProp('crumb', p.x + Math.cos(da) * 22, p.y + Math.sin(da) * 22, Math.cos(da) * sp, Math.sin(da) * sp, CONFIG.player.droppedPickupDelay, dropped.fromBossCrash);
-          cp.crashCountedSwallow = !!dropped.crashCountedSwallow;
+          var crumbN = Math.max(1, Math.min(4, Math.round(dropped.weight)));
+          for (var c = 0; c < crumbN; c++) {
+            var ca = ang + randRange(-1.25, 1.25);
+            var csp = randRange(130, 220);
+            var cp = spawnProp('crumb', p.x + Math.cos(ca) * 22, p.y + Math.sin(ca) * 22, Math.cos(ca) * csp, Math.sin(ca) * csp, CONFIG.player.droppedPickupDelay, dropped.fromBossCrash);
+            cp.crashCountedSwallow = !!dropped.crashCountedSwallow;
+          }
         }
       }
+
+      if (isBossHit) {
+        while (p.belly.length > 0) {
+          var droppedAllItem = p.belly.pop();
+          droppedWeight = round1(droppedWeight + droppedAllItem.weight);
+          droppedLogList.push(getBellyItemLogName(droppedAllItem) + '(' + round1(droppedAllItem.weight) + ')');
+          ejectWholeBellyEntry(droppedAllItem);
+        }
+      } else {
+        var toDrop = CONFIG.player.bellyHitDropWeight;
+        while (toDrop > 0.001 && p.belly.length > 0) {
+          var last = p.belly[p.belly.length - 1];
+          if (last.weight > toDrop + 0.001) {
+            var chipped = round1(toDrop);
+            last.weight = round1(last.weight - chipped);
+            if (last.isGiant && !isGiantWeight(last.weight)) {
+              last.isGiant = false;
+            }
+            droppedWeight = round1(droppedWeight + chipped);
+            droppedLogList.push(getBellyItemLogName(last) + '磕-' + chipped + '→剩' + last.weight);
+            var chipCrumbs = Math.max(1, Math.round(chipped));
+            for (var cc = 0; cc < chipCrumbs; cc++) {
+              var cca = ang + randRange(-1.1, 1.1);
+              var ccsp = randRange(135, 220);
+              spawnProp('crumb', p.x + Math.cos(cca) * 22, p.y + Math.sin(cca) * 22, Math.cos(cca) * ccsp, Math.sin(cca) * ccsp, CONFIG.player.droppedPickupDelay, false);
+            }
+            toDrop = 0;
+          } else {
+            var popped = p.belly.pop();
+            droppedWeight = round1(droppedWeight + popped.weight);
+            droppedLogList.push(getBellyItemLogName(popped) + '(' + round1(popped.weight) + ')');
+            toDrop = round1(toDrop - popped.weight);
+            ejectWholeBellyEntry(popped);
+          }
+        }
+      }
+
       recomputeBelly();
-      logPlayerHitBelly(sourceLabel, droppedLogList);
-      addPlayerStatusText('撞掉肚里货!', '#D97706', 13);
-      addRing(p.x, p.y, p.radius, p.radius + 54, '#F59E0B', 0.32, 4);
+      var isCleared = (p.belly.length === 0 || p.bellyWeight <= 0.001);
+      logPlayerHitBelly(sourceLabel, droppedLogList, droppedWeight, !!isBossHit, isCleared);
+
+      // 撞掉一点 vs 全掉光：视觉与飘字清晰区分
+      if (isBossHit) {
+        p.squashX = 1.48;
+        p.squashY = 0.58;
+        addPlayerStatusText('BOSS撞空! 掉光' + droppedWeight + '重', '#DC2626', 15);
+        addRing(p.x, p.y, p.radius, p.radius + 74, '#EF4444', 0.38, 5);
+        addRing(p.x, p.y, p.radius * 0.85, p.radius + 50, '#F59E0B', 0.30, 3.5);
+        spawnParticles(p.x, p.y, '#EF4444', 10, 200, ang, 2.2);
+      } else if (isCleared) {
+        p.squashX = 1.38;
+        p.squashY = 0.66;
+        addPlayerStatusText('肚里撞空! 掉' + droppedWeight + '重(剩0)', '#EA580C', 14);
+        addRing(p.x, p.y, p.radius, p.radius + 60, '#F97316', 0.34, 4.5);
+        spawnParticles(p.x, p.y, '#F97316', 7, 170, ang, 1.8);
+      } else {
+        p.squashX = 1.24;
+        p.squashY = 0.78;
+        addPlayerStatusText('磕掉' + droppedWeight + '重! 剩' + round1(p.bellyWeight), '#D97706', 13);
+        addRing(p.x, p.y, p.radius, p.radius + 36, '#F59E0B', 0.24, 3);
+        spawnParticles(p.x, p.y, '#F59E0B', 4, 130, ang, 1.4);
+      }
       return;
     }
 
@@ -3712,7 +4037,7 @@
       return;
     }
 
-    var tip = loss >= 3
+    var tip = loss >= 2
       ? ('卸掉' + loss + '件! 体重-' + loss)
       : ('掉' + (detachedNames[0] || '零件') + '! 快吸回');
     addPlayerStatusText(tip, '#DC2626', 13);
@@ -3743,245 +4068,335 @@
 
   function updateInhale(dt) {
     var p = state.player;
-    clearAllPullFlags();
-    if (!p.inhaling) return;
+    // 记录上一帧哪些怪和敌弹处于被吸状态，用于本帧末尾统一结算停吸保护
+    for (var li0 = 0; li0 < state.limbs.length; li0++) state.limbs[li0].beingPulled = false;
+    for (var pr0 = 0; pr0 < state.props.length; pr0++) {
+      state.props[pr0].beingPulled = false;
+      state.props[pr0].waitingToSwallow = false;
+    }
+    for (var m0 = 0; m0 < state.monsters.length; m0++) {
+      state.monsters[m0].wasPulled = !!state.monsters[m0].beingPulled;
+      state.monsters[m0].beingPulled = false;
+      state.monsters[m0].waitingToSwallow = false;
+    }
+    for (var e0 = 0; e0 < state.enemyProjs.length; e0++) {
+      state.enemyProjs[e0].wasPulled = !!state.enemyProjs[e0].beingPulled;
+      state.enemyProjs[e0].beingPulled = false;
+    }
+    if (state.boss) state.boss.beingPulled = false;
 
-    var suckR = CONFIG.player.inhaleRadius;
-    var epSuckR = CONFIG.player.enemyProjSuckRadius;
+    try {
+      if (!p.inhaling) return;
 
-    // 0. 优先吸回自己撞掉的机甲零件（不占肚量，即使满肚也能立刻装回补体重！）
-    var limbSnap = state.limbs.slice();
-    for (var li = 0; li < limbSnap.length; li++) {
-      var lb = limbSnap[li];
-      if (!lb || state.limbs.indexOf(lb) < 0) continue;
-      if (lb.pickupDelay > 0) continue;
-      var ld = dist(p.x, p.y, lb.x, lb.y);
-      if (ld > suckR + lb.radius + 16) continue;
-      lb.beingPulled = true;
-      var la = Math.atan2(p.y - lb.y, p.x - lb.x);
-      var lPull = 560 + Math.max(0, suckR - ld) * 3.0;
-      lb.vx += Math.cos(la) * lPull * dt * 3.2;
-      lb.vy += Math.sin(la) * lPull * dt * 3.2;
-      if (ld <= CONFIG.player.swallowDist + lb.radius * 0.75) {
-        if (removeFromArray(state.limbs, lb)) {
-          if (!p.parts[lb.partId]) {
-            p.parts[lb.partId] = true;
-          } else {
-            for (var k = 0; k < CONFIG.mechaParts.length; k++) {
-              if (!p.parts[CONFIG.mechaParts[k].id]) {
-                p.parts[CONFIG.mechaParts[k].id] = true;
-                break;
+      var suckR = CONFIG.player.inhaleRadius;
+      var epSuckR = CONFIG.player.enemyProjSuckRadius;
+
+      // 0. 优先吸回自己撞掉的机甲零件（不占 3 名额，不等 0.2s，不占肚量，满肚也能立刻装回！）
+      var limbSnap = state.limbs.slice();
+      for (var li = 0; li < limbSnap.length; li++) {
+        var lb = limbSnap[li];
+        if (!lb || state.limbs.indexOf(lb) < 0) continue;
+        if (lb.pickupDelay > 0) continue;
+        var ld = dist(p.x, p.y, lb.x, lb.y);
+        if (ld > suckR + lb.radius + 16) continue;
+        lb.beingPulled = true;
+        var la = Math.atan2(p.y - lb.y, p.x - lb.x);
+        var lPull = 560 + Math.max(0, suckR - ld) * 3.0;
+        lb.vx += Math.cos(la) * lPull * dt * 3.2;
+        lb.vy += Math.sin(la) * lPull * dt * 3.2;
+        if (ld <= CONFIG.player.swallowDist + lb.radius * 0.75) {
+          if (removeFromArray(state.limbs, lb)) {
+            if (!p.parts[lb.partId]) {
+              p.parts[lb.partId] = true;
+            } else {
+              for (var k = 0; k < CONFIG.mechaParts.length; k++) {
+                if (!p.parts[CONFIG.mechaParts[k].id]) {
+                  p.parts[CONFIG.mechaParts[k].id] = true;
+                  break;
+                }
               }
             }
+            p.bodyWeight = Math.min(p.maxBodyWeight, p.bodyWeight + lb.weight);
+            state.stats.limbsRecovered++;
+            state.hudDirty = true;
+            logLimbRecover(lb.label, lb.weight);
+            p.squashX = 1.26;
+            p.squashY = 0.78;
+            sfxMerge();
+            addRing(p.x, p.y, p.radius * 0.7, p.radius + 36, '#14B8A6', 0.3, 4);
+            addPlayerStatusText('+' + lb.weight + ' ' + lb.label + '装回!', '#0F766E', 13);
           }
-          p.bodyWeight = Math.min(p.maxBodyWeight, p.bodyWeight + lb.weight);
-          state.stats.limbsRecovered++;
-          state.hudDirty = true;
-          logLimbRecover(lb.label, lb.weight);
-          p.squashX = 1.26;
-          p.squashY = 0.78;
-          sfxMerge();
-          addRing(p.x, p.y, p.radius * 0.7, p.radius + 36, '#14B8A6', 0.3, 4);
-          addPlayerStatusText('+' + lb.weight + ' ' + lb.label + '装回!', '#0F766E', 13);
         }
       }
-    }
 
-    var remCap = round1(p.bellyMax - p.bellyWeight);
-    if (hasGiantInBelly() || remCap <= 0.001) {
-      p.fullFlash = 0.25;
-      tryTriggerBurp();
-      return;
-    }
-
-    var swallowedAny = false;
-
-    // 1. 优先检查能否一口吞掉 BOSS！
-    if (state.boss) {
-      var b = state.boss;
-      var bd = dist(p.x, p.y, b.x, b.y);
-      if (bd <= suckR + b.radius + 14) {
-        if (b.weight <= remCap + 0.001) {
-          b.beingPulled = true;
-          var pullAng = Math.atan2(p.y - b.y, p.x - b.x);
-          b.x += Math.cos(pullAng) * 260 * dt;
-          b.y += Math.sin(pullAng) * 260 * dt;
-          if (bd < p.radius + b.radius * 0.55) {
-            startBossSwallow();
-            return;
-          }
-        } else {
-          b.tooHeavyFlash = 0.16;
-        }
+      var remCap = round1(p.bellyMax - p.bellyWeight);
+      if (hasGiantInBelly() || remCap <= 0.001) {
+        p.fullFlash = Math.max(p.fullFlash, 0.25);
+        tryTriggerBurp();
+        return;
       }
-    }
 
-    // 2. 收集身边一圈所有可吸物体，严格按距主角边缘由近到远排序（近的先吸进来！）
-    var candidates = [];
+      var swallowedAny = false;
 
-    for (var ei = 0; ei < state.enemyProjs.length; ei++) {
-      var ep = state.enemyProjs[ei];
-      var ed = dist(p.x, p.y, ep.x, ep.y);
-      if (ed <= epSuckR + ep.radius) {
-        candidates.push({ type: 'enemyProj', obj: ep, d: ed, edgeD: Math.max(0, ed - ep.radius) });
-      }
-    }
-
-    if (state.items.reabsorb > 0) {
-      for (var pi = 0; pi < state.playerProjs.length; pi++) {
-        var pp = state.playerProjs[pi];
-        if (pp.age < 0.22) continue;
-        var pd = dist(p.x, p.y, pp.x, pp.y);
-        if (pd <= suckR + pp.radius + 16) {
-          candidates.push({ type: 'reabsorb', obj: pp, d: pd, edgeD: Math.max(0, pd - pp.radius) });
-        }
-      }
-    }
-
-    for (var mi = 0; mi < state.monsters.length; mi++) {
-      var m = state.monsters[mi];
-      if (m.pickupDelay > 0) continue;
-      var md = dist(p.x, p.y, m.x, m.y);
-      if (md <= suckR + m.radius + 10) {
-        candidates.push({ type: 'monster', obj: m, d: md, edgeD: Math.max(0, md - m.radius) });
-      }
-    }
-
-    for (var ri = 0; ri < state.props.length; ri++) {
-      var pr = state.props[ri];
-      if (pr.pickupDelay > 0) continue;
-      var rd = dist(p.x, p.y, pr.x, pr.y);
-      if (rd <= suckR + pr.radius + 6) {
-        candidates.push({ type: 'prop', obj: pr, d: rd, edgeD: Math.max(0, rd - pr.radius) });
-      }
-    }
-
-    // 由近到远排序，保证走近哪只怪就先吞哪只
-    candidates.sort(function (a, b) {
-      return a.edgeD - b.edgeD;
-    });
-
-    for (var ci = 0; ci < candidates.length; ci++) {
-      if (hasGiantInBelly() || remCap <= 0.001) break;
-      var c = candidates[ci];
-      var obj = c.obj;
-
-      if (c.type === 'enemyProj') {
-        if (state.enemyProjs.indexOf(obj) < 0) continue;
-        if (obj.weight <= remCap + 0.001) {
-          obj.beingPulled = true;
-          var eAng = Math.atan2(p.y - obj.y, p.x - obj.x);
-          var eSpd = 380 + Math.max(0, epSuckR - c.d) * 2.2;
-          obj.vx = Math.cos(eAng) * eSpd;
-          obj.vy = Math.sin(eAng) * eSpd;
-          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.55) {
-            var epLogName = (obj.monsterId && CONFIG.monsters[obj.monsterId]) ? (CONFIG.monsters[obj.monsterId].name + '敌弹') : 'BOSS敌弹';
-            var entry = {
-              uid: nextUid++, kind: 'ammo', monsterId: null, logName: epLogName,
-              weight: obj.weight, isBig: false, isGiant: false, isMerged: false,
-              color: '#F43F5E', reabsorbBonus: 1, fromBossCrash: false
-            };
-            if (addToBelly(entry, true)) {
-              removeFromArray(state.enemyProjs, obj);
-              state.stats.enemyProjSwallowed++;
-              swallowedAny = true;
-              remCap = round1(p.bellyMax - p.bellyWeight);
+      // 1. 优先检查能否一口吞掉 BOSS（不占 3 名额，不等 0.2s）
+      if (state.boss) {
+        var b = state.boss;
+        var bd = dist(p.x, p.y, b.x, b.y);
+        if (bd <= suckR + b.radius + 14) {
+          if (b.weight <= remCap + 0.001) {
+            b.beingPulled = true;
+            var pullAng = Math.atan2(p.y - b.y, p.x - b.x);
+            b.x += Math.cos(pullAng) * 260 * dt;
+            b.y += Math.sin(pullAng) * 260 * dt;
+            if (bd < p.radius + b.radius * 0.55) {
+              startBossSwallow();
+              return;
             }
+          } else {
+            b.tooHeavyFlash = 0.16;
           }
         }
-      } else if (c.type === 'reabsorb') {
-        if (state.playerProjs.indexOf(obj) < 0) continue;
-        var wCost = Math.min(obj.weightVal || 1, Math.max(1, Math.floor(remCap)));
-        if (wCost <= remCap + 0.001) {
-          var pAng = Math.atan2(p.y - obj.y, p.x - obj.x);
-          obj.vx += Math.cos(pAng) * 950 * dt;
-          obj.vy += Math.sin(pAng) * 950 * dt;
-          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.6) {
-            var nextBonus = Math.min(3.0, 1 + 0.25 * state.items.reabsorb);
-            var reLogName = '回吸·' + (obj.shapeId && CONFIG.monsters[obj.shapeId] ? CONFIG.monsters[obj.shapeId].name : '杂物');
-            var reEntry = obj.shapeId ? {
-              uid: nextUid++, kind: 'monster', monsterId: obj.shapeId, logName: reLogName,
-              weight: wCost, isBig: false, isGiant: false, isMerged: false,
-              color: CONFIG.monsters[obj.shapeId].color, reabsorbBonus: nextBonus, fromBossCrash: false
-            } : {
-              uid: nextUid++, kind: 'prop', monsterId: null, logName: reLogName,
-              weight: wCost, isBig: false, isGiant: false, isMerged: false,
-              color: '#D4A373', reabsorbBonus: nextBonus, fromBossCrash: false
-            };
-            if (addToBelly(reEntry, true)) {
-              removeFromArray(state.playerProjs, obj);
-              state.stats.reabsorbCount++;
-              swallowedAny = true;
-              remCap = round1(p.bellyMax - p.bellyWeight);
-              addPlayerStatusText('回吸增伤!', '#7C3AED', 12);
+      }
+
+      // 2. 豁免项：贴近的敌弹与回吸魔罐己方弹（照原来吸，不占怪/杂物的 3 名额，也不等 0.2s；装得下才吸）
+      var exemptList = [];
+      for (var ei = 0; ei < state.enemyProjs.length; ei++) {
+        var ep = state.enemyProjs[ei];
+        var ed = dist(p.x, p.y, ep.x, ep.y);
+        if (ed <= epSuckR + ep.radius) {
+          exemptList.push({ type: 'enemyProj', obj: ep, d: ed, edgeD: Math.max(0, ed - ep.radius) });
+        }
+      }
+      if (state.items.reabsorb > 0) {
+        for (var pi = 0; pi < state.playerProjs.length; pi++) {
+          var pp = state.playerProjs[pi];
+          if (pp.age < 0.22) continue;
+          var pd = dist(p.x, p.y, pp.x, pp.y);
+          if (pd <= suckR + pp.radius + 16) {
+            exemptList.push({ type: 'reabsorb', obj: pp, d: pd, edgeD: Math.max(0, pd - pp.radius) });
+          }
+        }
+      }
+      exemptList.sort(function (a, b) {
+        return a.edgeD - b.edgeD;
+      });
+
+      var exemptReservedW = 0;
+      for (var xi = 0; xi < exemptList.length; xi++) {
+        if (hasGiantInBelly() || remCap <= 0.001) break;
+        var xc = exemptList[xi];
+        var xobj = xc.obj;
+        if (xc.type === 'enemyProj') {
+          if (state.enemyProjs.indexOf(xobj) < 0) continue;
+          if (exemptReservedW + xobj.weight <= remCap + 0.001) {
+            var eAng = Math.atan2(p.y - xobj.y, p.x - xobj.x);
+            var eSpd = 380 + Math.max(0, epSuckR - xc.d) * 2.2;
+            xobj.vx = Math.cos(eAng) * eSpd;
+            xobj.vy = Math.sin(eAng) * eSpd;
+            if (xc.d <= CONFIG.player.swallowDist + xobj.radius * 0.55) {
+              var epLogName = (xobj.monsterId && CONFIG.monsters[xobj.monsterId]) ? (CONFIG.monsters[xobj.monsterId].name + '敌弹') : 'BOSS敌弹';
+              var entry = {
+                uid: nextUid++, kind: 'ammo', monsterId: null, logName: epLogName,
+                weight: xobj.weight, isBig: false, isGiant: false, isMerged: false,
+                color: '#F43F5E', reabsorbBonus: 1, fromBossCrash: false
+              };
+              if (addToBelly(entry, true)) {
+                removeFromArray(state.enemyProjs, xobj);
+                state.stats.enemyProjSwallowed++;
+                swallowedAny = true;
+                remCap = round1(p.bellyMax - p.bellyWeight);
+                continue;
+              }
             }
+            xobj.beingPulled = true;
+            exemptReservedW = round1(exemptReservedW + xobj.weight);
+          }
+        } else if (xc.type === 'reabsorb') {
+          if (state.playerProjs.indexOf(xobj) < 0) continue;
+          var availForRe = round1(remCap - exemptReservedW);
+          var wCost = Math.min(xobj.weightVal || 1, Math.max(1, Math.floor(availForRe)));
+          if (availForRe >= 1 - 0.001 && wCost <= availForRe + 0.001) {
+            var pAng = Math.atan2(p.y - xobj.y, p.x - xobj.x);
+            xobj.vx += Math.cos(pAng) * 950 * dt;
+            xobj.vy += Math.sin(pAng) * 950 * dt;
+            if (xc.d <= CONFIG.player.swallowDist + xobj.radius * 0.6) {
+              var nextBonus = Math.min(3.0, 1 + 0.25 * state.items.reabsorb);
+              var reLogName = '回吸·' + (xobj.shapeId && CONFIG.monsters[xobj.shapeId] ? CONFIG.monsters[xobj.shapeId].name : '杂物');
+              var reEntry = xobj.shapeId ? {
+                uid: nextUid++, kind: 'monster', monsterId: xobj.shapeId, logName: reLogName,
+                weight: wCost, isBig: false, isGiant: false, isMerged: false,
+                color: CONFIG.monsters[xobj.shapeId].color, reabsorbBonus: nextBonus, fromBossCrash: false
+              } : {
+                uid: nextUid++, kind: 'prop', monsterId: null, logName: reLogName,
+                weight: wCost, isBig: false, isGiant: false, isMerged: false,
+                color: '#D4A373', reabsorbBonus: nextBonus, fromBossCrash: false
+              };
+              if (addToBelly(reEntry, true)) {
+                removeFromArray(state.playerProjs, xobj);
+                state.stats.reabsorbCount++;
+                swallowedAny = true;
+                remCap = round1(p.bellyMax - p.bellyWeight);
+                addPlayerStatusText('回吸增伤!', '#7C3AED', 12);
+                continue;
+              }
+            }
+            exemptReservedW = round1(exemptReservedW + wCost);
           }
         }
-      } else if (c.type === 'monster') {
-        if (state.monsters.indexOf(obj) < 0) continue;
-        var isGiantM = !!obj.isBig && isGiantWeight(obj.weight);
-        if (obj.weight <= remCap + 0.001 && (!isGiantM || p.belly.length === 0)) {
-          obj.beingPulled = true;
-          var isHeavyM = isGiantM || obj.weight >= CONFIG.player.bellyMax * 0.7;
-          var proxM = Math.max(0, suckR - c.d);
-          var pullM = CONFIG.player.inhalePullBase * (isHeavyM ? CONFIG.player.heavyPullFactor : CONFIG.player.monsterPullFactor) + proxM * (isHeavyM ? 1.1 : 3.2);
-          var ma = Math.atan2(p.y - obj.y, p.x - obj.x);
-          // 适度衰减切向惯性，让近处目标更干脆地被吸进肚子
-          obj.vx = obj.vx * Math.pow(0.08, dt) + Math.cos(ma) * pullM * dt * 2.4;
-          obj.vy = obj.vy * Math.pow(0.08, dt) + Math.sin(ma) * pullM * dt * 2.4;
-          if (isHeavyM) obj.jitter = 0.08;
-          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.45) {
+      }
+
+      // 3. 怪和场景杂物：由近到远排序，装得下才吸、同时最多往过拉 3 个、一口一口咽（两口至少隔 0.2s）
+      var candidates = [];
+      for (var mi = 0; mi < state.monsters.length; mi++) {
+        var m = state.monsters[mi];
+        if (m.pickupDelay > 0 || m.weight <= 0) continue;
+        var md = dist(p.x, p.y, m.x, m.y);
+        if (md <= suckR + m.radius + 10) {
+          candidates.push({ type: 'monster', obj: m, d: md, edgeD: Math.max(0, md - m.radius) });
+        }
+      }
+      for (var ri = 0; ri < state.props.length; ri++) {
+        var pr = state.props[ri];
+        if (pr.pickupDelay > 0 || pr.weight <= 0) continue;
+        var rd = dist(p.x, p.y, pr.x, pr.y);
+        if (rd <= suckR + pr.radius + 6) {
+          candidates.push({ type: 'prop', obj: pr, d: rd, edgeD: Math.max(0, rd - pr.radius) });
+        }
+      }
+
+      // 由近到远排序（近的优先；距离几乎相等时优先已在拉的，防止边界帧抖动）
+      candidates.sort(function (a, b) {
+        var diff = a.edgeD - b.edgeD;
+        if (Math.abs(diff) > 0.5) return diff;
+        var ap = a.obj.wasPulled ? 0 : 1;
+        var bp = b.obj.wasPulled ? 0 : 1;
+        if (ap !== bp) return ap - bp;
+        return a.obj.uid - b.obj.uid;
+      });
+
+      var maxPulls = CONFIG.player.maxPullCount;
+      var pullCount = 0;
+      var reservedW = 0;
+      var swallowBudget = (p.swallowCooldown <= 0) ? 1 : 0;
+
+      for (var ci = 0; ci < candidates.length; ci++) {
+        remCap = round1(p.bellyMax - p.bellyWeight);
+        if (hasGiantInBelly() || remCap <= 0.001) break;
+        var c = candidates[ci];
+        var obj = c.obj;
+        if (c.type === 'monster' && state.monsters.indexOf(obj) < 0) continue;
+        if (c.type === 'prop' && state.props.indexOf(obj) < 0) continue;
+
+        var isGiant = (c.type === 'monster')
+          ? (!!obj.isBig && isGiantWeight(obj.weight))
+          : (obj.propType === 'vault' && isGiantWeight(obj.weight));
+
+        // 单个物体本身就比剩余肚量重，或巨型物体要求空肚
+        if (obj.weight > remCap + 0.001 || (isGiant && p.belly.length > 0)) {
+          obj.tooHeavyFlash = 0.14;
+          continue;
+        }
+        // 巨型物体要独占整肚：如果已经有更近的物体在拉，这一刻不拉巨型物体
+        if (isGiant && (pullCount > 0 || reservedW > 0.001 || exemptReservedW > 0.001)) {
+          continue;
+        }
+        // 怪和场景杂物同时最多往过拉 3 个（近的优先）
+        if (pullCount >= maxPulls) break;
+
+        // 由近到远累加：加起来超过剩余肚量的，这一刻不往过拉
+        var effectiveRemCap = round1(remCap - exemptReservedW);
+        if (reservedW + obj.weight > effectiveRemCap + 0.001) {
+          continue;
+        }
+
+        var isHeavy = isGiant || obj.weight >= CONFIG.player.bellyMax * 0.7;
+        var swallowReach = Math.max(CONFIG.player.swallowDist + obj.radius * 0.45, p.radius + obj.radius * 0.65);
+        var holdDist = Math.max(p.radius + obj.radius * 0.42, swallowReach - 4);
+
+        // 到嘴边且轮到这一口（距离上一口已满 0.2s）：吞下！
+        if (c.d <= swallowReach && swallowBudget > 0 && p.swallowCooldown <= 0) {
+          var didSwallow = false;
+          if (c.type === 'monster') {
             var mLogName = (obj.isBig ? '大' : '') + obj.name;
             if (addToBelly({
               uid: nextUid++, kind: 'monster', monsterId: obj.monsterId, logName: mLogName,
-              weight: obj.weight, isBig: isHeavyM, isGiant: isGiantM, isMerged: false,
+              weight: obj.weight, isBig: isHeavy, isGiant: isGiant, isMerged: false,
               color: CONFIG.monsters[obj.monsterId].color, reabsorbBonus: 1,
               fromBossCrash: !!obj.fromBossCrash,
               crashCountedSwallow: true
             }, true)) {
               removeFromArray(state.monsters, obj);
               if (obj.fromBossCrash && !obj.crashCountedSwallow) state.stats.bossCrashCrumbsSwallowed++;
-              swallowedAny = true;
-              remCap = round1(p.bellyMax - p.bellyWeight);
+              didSwallow = true;
             }
-          }
-        } else {
-          obj.tooHeavyFlash = 0.14;
-        }
-      } else if (c.type === 'prop') {
-        if (state.props.indexOf(obj) < 0) continue;
-        var isGiantP = obj.propType === 'vault' && isGiantWeight(obj.weight);
-        if (obj.weight <= remCap + 0.001 && (!isGiantP || p.belly.length === 0)) {
-          obj.beingPulled = true;
-          var isHeavyP = isGiantP || obj.weight >= CONFIG.player.bellyMax * 0.7;
-          var proxP = Math.max(0, suckR - c.d);
-          var pullP = CONFIG.player.inhalePullBase * (isHeavyP ? CONFIG.player.heavyPullFactor : 1.0) + proxP * (isHeavyP ? 1.1 : 3.2);
-          var pa = Math.atan2(p.y - obj.y, p.x - obj.x);
-          obj.vx = obj.vx * Math.pow(0.08, dt) + Math.cos(pa) * pullP * dt * 2.5;
-          obj.vy = obj.vy * Math.pow(0.08, dt) + Math.sin(pa) * pullP * dt * 2.5;
-          if (isHeavyP) obj.jitter = 0.08;
-          if (c.d <= CONFIG.player.swallowDist + obj.radius * 0.45) {
+          } else {
             var prLogName = obj.name || '杂物';
             if (addToBelly({
               uid: nextUid++, kind: 'prop', monsterId: null, logName: prLogName,
-              weight: obj.weight, isBig: isHeavyP, isGiant: isGiantP, isMerged: false, color: obj.color, reabsorbBonus: 1,
+              weight: obj.weight, isBig: isHeavy, isGiant: isGiant, isMerged: false, color: obj.color, reabsorbBonus: 1,
               fromBossCrash: !!obj.fromBossCrash,
               crashCountedSwallow: true
             }, true)) {
               removeFromArray(state.props, obj);
               if (obj.fromBossCrash && !obj.crashCountedSwallow) state.stats.bossCrashCrumbsSwallowed++;
-              swallowedAny = true;
-              remCap = round1(p.bellyMax - p.bellyWeight);
+              didSwallow = true;
             }
           }
+          if (didSwallow) {
+            swallowedAny = true;
+            swallowBudget = 0;
+            p.swallowCooldown = CONFIG.player.swallowInterval;
+            remCap = round1(p.bellyMax - p.bellyWeight);
+            continue;
+          }
+        }
+
+        // 未吞：占用一个拉取名额并预订其重量
+        obj.beingPulled = true;
+        pullCount++;
+        reservedW = round1(reservedW + obj.weight);
+
+        if (c.d <= swallowReach) {
+          // 已经到嘴边但还没轮到（0.2s 间隔内）：贴着嘴边等，不伤人
+          obj.waitingToSwallow = true;
+          var outAng = c.d > 0.01 ? Math.atan2(obj.y - p.y, obj.x - p.x) : ((obj.uid % 12) * (Math.PI / 6));
+          var targetX = p.x + Math.cos(outAng) * holdDist;
+          var targetY = p.y + Math.sin(outAng) * holdDist;
+          obj.vx = p.vx + (targetX - obj.x) * 14;
+          obj.vy = p.vy + (targetY - obj.y) * 14;
+          if (isHeavy) obj.jitter = 0.08;
         } else {
-          obj.tooHeavyFlash = 0.14;
+          // 往主角方向拉过来
+          var prox = Math.max(0, suckR - c.d);
+          var pullFactor = isHeavy ? CONFIG.player.heavyPullFactor : (c.type === 'monster' ? CONFIG.player.monsterPullFactor : 1.0);
+          var pullSpd = CONFIG.player.inhalePullBase * pullFactor + prox * (isHeavy ? 1.1 : 3.2);
+          var toPAng = Math.atan2(p.y - obj.y, p.x - obj.x);
+          var accelMult = c.type === 'monster' ? 2.4 : 2.5;
+          obj.vx = obj.vx * Math.pow(0.08, dt) + Math.cos(toPAng) * pullSpd * dt * accelMult;
+          obj.vy = obj.vy * Math.pow(0.08, dt) + Math.sin(toPAng) * pullSpd * dt * accelMult;
+          if (isHeavy) obj.jitter = 0.08;
         }
       }
-    }
 
-    if (swallowedAny) {
-      tryTriggerBurp();
+      if (swallowedAny) {
+        tryTriggerBurp();
+      }
+    } finally {
+      // 统一结算停吸：凡上一帧在被拉、本帧不再被拉（松手、满肚、被挤出最近 3 个、装不下等），给 1 秒安全保护期
+      for (var fm = 0; fm < state.monsters.length; fm++) {
+        var mon = state.monsters[fm];
+        if (mon.wasPulled && !mon.beingPulled) {
+          applyPullReleaseToEntity(mon, true);
+        }
+        mon.wasPulled = false;
+      }
+      for (var fe = 0; fe < state.enemyProjs.length; fe++) {
+        var epr = state.enemyProjs[fe];
+        if (epr.wasPulled && !epr.beingPulled) {
+          applyPullReleaseToEntity(epr, false);
+        }
+        epr.wasPulled = false;
+      }
     }
   }
 
@@ -4005,7 +4420,7 @@
     p.squashX = 1.48;
     p.squashY = 1.48;
     triggerHitStop(CONFIG.juice.hitStopBossSwallow);
-    triggerShake(CONFIG.juice.shakeBossCrash);
+    triggerShake(CONFIG.juice.shakeBossSwallowMag, CONFIG.juice.shakeBossSwallowDur, true);
     sfxWin();
     addRing(p.x, p.y, 16, 150, '#22C55E', 0.65, 7);
     addRing(p.x, p.y, 10, 110, '#FACC15', 0.55, 5);
@@ -4022,15 +4437,32 @@
     state.elapsed += dt;
     if (state.graceTimer > 0) state.graceTimer = Math.max(0, state.graceTimer - dt);
 
-    // 抖屏衰减
-    if (state.shakeMag > 0.1) {
-      state.shakeX = (Math.random() - 0.5) * 2 * state.shakeMag;
-      state.shakeY = (Math.random() - 0.5) * 2 * state.shakeMag;
-      state.shakeMag *= Math.pow(0.001, dt);
+    // 短促抖屏脉冲：到时间立刻归零，冷却期内不连着抖
+    if (state.shakeTimer > 0) {
+      state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+      var ratio = state.shakeDuration > 0 ? (state.shakeTimer / state.shakeDuration) : 0;
+      var curMag = state.shakeMag * ratio;
+      if (curMag > 0.15) {
+        state.shakeX = (Math.random() - 0.5) * 2 * curMag;
+        state.shakeY = (Math.random() - 0.5) * 2 * curMag;
+      } else {
+        state.shakeX = 0;
+        state.shakeY = 0;
+      }
     } else {
       state.shakeMag = 0;
       state.shakeX = 0;
       state.shakeY = 0;
+      if (state.shakeCooldown > 0) {
+        state.shakeCooldown = Math.max(0, state.shakeCooldown - dt);
+      }
+    }
+
+    // 全局停顿仅用于一口吞掉 BOSS 那一下（顿住高光后再完成吸入处决）
+    if (state.hitStop > 0) {
+      state.hitStop = Math.max(0, state.hitStop - dt);
+      updateEffectsOnly(dt);
+      return;
     }
 
     // BOSS 吞咽处决演出
@@ -4041,13 +4473,6 @@
         state.bossSwallowAnim = null;
         finishGame(true);
       }
-      return;
-    }
-
-    // 顿帧：暂停主运动，但保留受击局部抖动、闪白、粒子与环形冲击波动画
-    if (state.hitStop > 0) {
-      state.hitStop = Math.max(0, state.hitStop - dt);
-      updateEffectsOnly(dt);
       return;
     }
 
@@ -4073,6 +4498,12 @@
 
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.fullFlash > 0) p.fullFlash = Math.max(0, p.fullFlash - dt);
+    if (p.swallowCooldown > 0) p.swallowCooldown = Math.max(0, p.swallowCooldown - dt);
+    if (p.swallowPulse > 0) p.swallowPulse = Math.max(0, p.swallowPulse - dt);
+    if (p.fullAlertTimer > 0) {
+      p.fullAlertTimer = Math.max(0, p.fullAlertTimer - dt);
+      if (p.fullAlertTimer === 0) state.hudDirty = true;
+    }
     if (p.burpCooldown > 0) p.burpCooldown = Math.max(0, p.burpCooldown - dt);
     if (p.jitterTimer > 0) p.jitterTimer = Math.max(0, p.jitterTimer - dt);
 
@@ -4176,6 +4607,11 @@
       pr.squashX += (1 - pr.squashX) * Math.min(1, dt * 14);
       pr.squashY += (1 - pr.squashY) * Math.min(1, dt * 14);
 
+      if (pr.hitPause > 0) {
+        pr.hitPause = Math.max(0, pr.hitPause - dt);
+        if (!pr.beingPulled) continue;
+      }
+
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
       var damp = pr.beingPulled ? 0.16 : 0.02;
@@ -4203,6 +4639,8 @@
       var def = CONFIG.monsters[m.monsterId];
       m.wobblePhase += dt * 6;
       if (m.pickupDelay > 0) m.pickupDelay = Math.max(0, m.pickupDelay - dt);
+      if (m.safeTimer > 0) m.safeTimer = Math.max(0, m.safeTimer - dt);
+      if (m.bounceVfxCooldown > 0) m.bounceVfxCooldown = Math.max(0, m.bounceVfxCooldown - dt);
       if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
       if (m.jitter > 0) m.jitter = Math.max(0, m.jitter - dt);
       if (m.tooHeavyFlash > 0) m.tooHeavyFlash = Math.max(0, m.tooHeavyFlash - dt);
@@ -4218,7 +4656,7 @@
           var burnAmt = m.burnDmgPool > 0 ? Math.min(m.burnDmgPool, Math.max(0.35, m.burnDmgPool * 0.38)) : 0.35;
           m.burnDmgPool = Math.max(0, round1((m.burnDmgPool || 0) - burnAmt));
           spawnParticles(m.x, m.y - m.radius * 0.5, '#FF6B35', 3, 60, -Math.PI / 2, 1.0);
-          damageEntity(m, burnAmt, -Math.PI / 2, 'light', false, null, false, m.burnSpitId);
+          damageEntity(m, burnAmt, -Math.PI / 2, 'light', false, null, false, m.burnSpitId, true);
           if (state.monsters.indexOf(m) < 0) continue;
           if (m.burnDmgPool <= 0.05) m.burnTimer = Math.min(m.burnTimer, 0.4);
         }
@@ -4227,6 +4665,12 @@
       if (m.freezeTimer > 0) {
         m.freezeTimer -= dt;
         speedMult = 0.45;
+      }
+
+      // 单只受击顿帧：被打的那只自己顿一下、闪、变形，不影响主角走路和其他怪
+      if (m.hitPause > 0) {
+        m.hitPause = Math.max(0, m.hitPause - dt);
+        if (!m.beingPulled) continue;
       }
 
       if (!m.beingPulled) {
@@ -4244,20 +4688,22 @@
         m.vx += (Math.cos(m.wanderAngle) * spd - m.vx) * Math.min(1, dt * 3.8);
         m.vy += (Math.sin(m.wanderAngle) * spd - m.vy) * Math.min(1, dt * 3.8);
 
-        // 朝主角吐东西（大怪一次吐 3 发扇形弹，吐出来的也能被吸！）
-        m.spitTimer -= dt * speedMult;
-        if (m.spitTimer <= 0 && dist(p.x, p.y, m.x, m.y) < 380) {
-          m.spitTimer = def.spitCooldown * randRange(0.85, 1.15);
-          var sa = Math.atan2(p.y - m.y, p.x - m.x);
-          if (m.isBig) {
-            for (var bs = -1; bs <= 1; bs++) {
-              spawnEnemyProj(m.x, m.y, sa + bs * 0.28, def.projSpeed, m.monsterId, 1);
+        // 朝主角吐东西（大怪一次吐 3 发扇形弹，吐出来的也能被吸！停吸安全期内不贴脸吐新弹）
+        if (m.safeTimer <= 0) {
+          m.spitTimer -= dt * speedMult;
+          if (m.spitTimer <= 0 && dist(p.x, p.y, m.x, m.y) < 380) {
+            m.spitTimer = def.spitCooldown * randRange(0.85, 1.15);
+            var sa = Math.atan2(p.y - m.y, p.x - m.x);
+            if (m.isBig) {
+              for (var bs = -1; bs <= 1; bs++) {
+                spawnEnemyProj(m.x, m.y, sa + bs * 0.28, def.projSpeed, m.monsterId, 1);
+              }
+            } else {
+              spawnEnemyProj(m.x, m.y, sa, def.projSpeed, m.monsterId, 1);
             }
-          } else {
-            spawnEnemyProj(m.x, m.y, sa, def.projSpeed, m.monsterId, 1);
+            m.squashX = 0.78;
+            m.squashY = 1.24;
           }
-          m.squashX = 0.78;
-          m.squashY = 1.24;
         }
       }
 
@@ -4268,10 +4714,28 @@
       if (m.y < minY + m.radius) { m.y = minY + m.radius; m.vy = Math.abs(m.vy) * 0.5; }
       if (m.y > maxY - m.radius) { m.y = maxY - m.radius; m.vy = -Math.abs(m.vy) * 0.5; }
 
-      // 撞主角（正在被吸进嘴里且装得下时不伤主角，装不下或没吸时撞伤主角：小怪掉 1 体重）
+      // 撞主角：正在被吸或贴嘴等时不伤人；被吸过停吸后 1 秒内碰人不伤、轻轻弹开；从没被吸过或过期照常撞伤
       if (!m.beingPulled && m.pickupDelay <= 0) {
-        if (dist(p.x, p.y, m.x, m.y) < p.radius + m.radius - 4) {
-          hitPlayer(m.x, m.y, CONFIG.player.hitLossMonster, (m.isBig ? '大' : '') + m.name + '撞击');
+        var mdToP = dist(p.x, p.y, m.x, m.y);
+        if (m.safeTimer > 0) {
+          if (mdToP < p.radius + m.radius + 2) {
+            var pushAng = mdToP > 0.01 ? Math.atan2(m.y - p.y, m.x - p.x) : ((m.uid % 12) * (Math.PI / 6));
+            var sepD = p.radius + m.radius + 3;
+            m.x = clamp(p.x + Math.cos(pushAng) * sepD, minX + m.radius, maxX - m.radius);
+            m.y = clamp(p.y + Math.sin(pushAng) * sepD, minY + m.radius, maxY - m.radius);
+            m.vx = Math.cos(pushAng) * 165;
+            m.vy = Math.sin(pushAng) * 165;
+            m.wanderAngle = pushAng;
+            m.aiTimer = Math.max(m.aiTimer, 0.35);
+            m.squashX = 1.16;
+            m.squashY = 0.86;
+            if (m.bounceVfxCooldown <= 0) {
+              m.bounceVfxCooldown = 0.25;
+              addRing(m.x, m.y, m.radius * 0.7, m.radius + 11, '#38BDF8', 0.18, 2);
+            }
+          }
+        } else if (mdToP < p.radius + m.radius - 4) {
+          hitPlayer(m.x, m.y, CONFIG.player.hitLossMonster, (m.isBig ? '大' : '') + m.name + '撞击', false);
         }
       }
     }
@@ -4288,6 +4752,10 @@
       weight: weight || 1,
       monsterId: monsterId || null,
       color: monsterId ? CONFIG.monsters[monsterId].color : '#F97316',
+      beingPulled: false,
+      wasPulled: false,
+      safeTimer: 0,
+      bounceVfxCooldown: 0,
       life: 3.4
     });
   }
@@ -4315,7 +4783,7 @@
         var bBurn = b.burnDmgPool > 0 ? Math.min(b.burnDmgPool, Math.max(0.35, b.burnDmgPool * 0.38)) : 0.35;
         b.burnDmgPool = Math.max(0, round1((b.burnDmgPool || 0) - bBurn));
         spawnParticles(b.x, b.y - b.radius * 0.5, '#FF6B35', 4, 70, -Math.PI / 2, 1.0);
-        damageEntity(b, bBurn, -Math.PI / 2, 'light', false, null, false, b.burnSpitId);
+        damageEntity(b, bBurn, -Math.PI / 2, 'light', false, null, false, b.burnSpitId, true);
         if (b.burnDmgPool <= 0.05) b.burnTimer = Math.min(b.burnTimer, 0.4);
       }
     }
@@ -4323,6 +4791,12 @@
     if (b.freezeTimer > 0) {
       b.freezeTimer -= dt;
       spMult = 0.55;
+    }
+
+    // 单只受击顿帧：BOSS 被打时自己顿一下、闪、变形，主角走路和小怪照常动
+    if (b.hitPause > 0) {
+      b.hitPause = Math.max(0, b.hitPause - dt);
+      if (!b.beingPulled && b.aiState !== 'vulnerable') return;
     }
 
     // 已经虚弱可吞时，移动变慢方便玩家一口吞
@@ -4418,9 +4892,9 @@
       bossCrashWall(b);
     }
 
-    // 撞主角（正在被吸进嘴里时绝不撞伤主角；空肚被 BOSS 撞掉 3 体重！）
+    // 撞主角（正在被吸进嘴里时绝不撞伤主角；被 BOSS 撞到肚里有货全掉光，空肚掉 5 体重）
     if (!b.beingPulled && dist(p.x, p.y, b.x, b.y) < p.radius + b.radius - 6) {
-      hitPlayer(b.x, b.y, CONFIG.player.hitLossBoss, b.aiState === 'charge' ? '铁肚大王冲撞' : '铁肚大王撞击');
+      hitPlayer(b.x, b.y, CONFIG.player.hitLossBoss, b.aiState === 'charge' ? '铁肚大王冲撞' : '铁肚大王撞击', true);
     }
   }
 
@@ -4435,9 +4909,8 @@
     b.jitter = 0.16;
     state.stats.bossWallCrashes++;
 
-    triggerHitStop(CONFIG.juice.hitStopHeavy);
-    triggerShake(CONFIG.juice.shakeBossCrash);
-    sfxHit(true);
+    triggerShake(CONFIG.juice.shakeBossCrashMag, CONFIG.juice.shakeBossCrashDur, true);
+    sfxHit(true, false);
     addRing(b.x, b.y, b.radius * 0.5, b.radius + 76, '#F59E0B', 0.42, 5);
     addFloatText(b.x, b.y - b.radius - 10, '撞墙掉碎块!', '#D97706', 14);
 
@@ -4683,6 +5156,8 @@
     for (var i = 0; i < epSnap.length; i++) {
       var ep = epSnap[i];
       if (!ep || state.enemyProjs.indexOf(ep) < 0) continue;
+      if (ep.safeTimer > 0) ep.safeTimer = Math.max(0, ep.safeTimer - dt);
+      if (ep.bounceVfxCooldown > 0) ep.bounceVfxCooldown = Math.max(0, ep.bounceVfxCooldown - dt);
       ep.life -= dt;
       ep.x += ep.vx * dt;
       ep.y += ep.vy * dt;
@@ -4693,24 +5168,37 @@
         continue;
       }
 
-      // 撞到主角：按住吸且肚子里还装得下时会被吸进肚子；肚子满了或松手没吸时照样打中主角！
-      if (dist(p.x, p.y, ep.x, ep.y) < p.radius + ep.radius - 2) {
-        var canSwallow = p.inhaling && !hasGiantInBelly() && (p.bellyWeight + ep.weight <= p.bellyMax + 0.001);
-        if (canSwallow) {
-          var epLogName = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
-          if (addToBelly({
-            uid: nextUid++, kind: 'ammo', monsterId: null, logName: epLogName,
-            weight: ep.weight, isBig: false, isGiant: false, isMerged: false,
-            color: '#F43F5E', reabsorbBonus: 1, fromBossCrash: false
-          }, false)) {
-            removeFromArray(state.enemyProjs, ep);
-            state.stats.enemyProjSwallowed++;
-          }
-        } else {
+      // 撞到主角：按住吸且装得下就吞；被吸过停吸后 1 秒内碰人不伤、轻轻弹开；从没被吸过的照样打中主角
+      var epD = dist(p.x, p.y, ep.x, ep.y);
+      var canSwallow = p.inhaling && !hasGiantInBelly() && (p.bellyWeight + ep.weight <= p.bellyMax + 0.001);
+      if (epD < p.radius + ep.radius - 2 && canSwallow) {
+        var epLogName = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
+        if (addToBelly({
+          uid: nextUid++, kind: 'ammo', monsterId: null, logName: epLogName,
+          weight: ep.weight, isBig: false, isGiant: false, isMerged: false,
+          color: '#F43F5E', reabsorbBonus: 1, fromBossCrash: false
+        }, false)) {
           removeFromArray(state.enemyProjs, ep);
-          var epSrc = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
-          hitPlayer(ep.x, ep.y, CONFIG.player.hitLossMonster, epSrc);
+          state.stats.enemyProjSwallowed++;
         }
+      } else if (ep.safeTimer > 0) {
+        if (epD < p.radius + ep.radius + 2) {
+          var outAng = epD > 0.01 ? Math.atan2(ep.y - p.y, ep.x - p.x) : ((ep.uid % 12) * (Math.PI / 6));
+          var sepD = p.radius + ep.radius + 3;
+          ep.x = clamp(p.x + Math.cos(outAng) * sepD, minX + ep.radius, maxX - ep.radius);
+          ep.y = clamp(p.y + Math.sin(outAng) * sepD, minY + ep.radius, maxY - ep.radius);
+          ep.vx = Math.cos(outAng) * 165;
+          ep.vy = Math.sin(outAng) * 165;
+          ep.life = Math.min(ep.life, 0.9);
+          if (ep.bounceVfxCooldown <= 0) {
+            ep.bounceVfxCooldown = 0.25;
+            addRing(ep.x, ep.y, ep.radius * 0.7, ep.radius + 10, '#38BDF8', 0.16, 2);
+          }
+        }
+      } else if (!ep.beingPulled && epD < p.radius + ep.radius - 2) {
+        removeFromArray(state.enemyProjs, ep);
+        var epSrc = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
+        hitPlayer(ep.x, ep.y, CONFIG.player.hitLossMonster, epSrc, false);
       }
     }
   }
@@ -4733,7 +5221,7 @@
           var t = targets[j];
           if (t.weight <= 0 || t.kind === 'prop') continue;
           if (dist(h.x, h.y, t.x, t.y) <= h.radius + t.radius) {
-            damageEntity(t, h.damage, Math.atan2(t.y - h.y, t.x - h.x), 'light', true, h.spitId);
+            damageEntity(t, h.damage, Math.atan2(t.y - h.y, t.x - h.x), 'light', true, h.spitId, false, null, true);
             if (h.type === 'frost_ring') t.freezeTimer = Math.max(t.freezeTimer || 0, 1.5);
             if (h.type === 'fire_pool') {
               t.burnTimer = Math.max(t.burnTimer || 0, 1.4);
@@ -4873,7 +5361,7 @@
     endTitleEl.textContent = isWin ? '一口吞掉！大获全胜！' : '零件掉光，机体散架啦！';
     endSubEl.textContent = isWin
       ? '你把铁肚大王打轻后整个吞进了机甲肚罐！'
-      : '空肚挨打会撞掉零件，几秒内吸回来能装上；肚里留货也能先挡一刀！';
+      : '空肚挨打会撞掉零件（小怪/敌弹掉 2、BOSS 掉 5），几秒内吸回能装上；肚里留货能挡刀，小怪/敌弹只撞掉最后 2 点重量！';
     document.getElementById('statTime').textContent = Math.max(1, Math.round(state.elapsed)) + 's';
     document.getElementById('statDmg').textContent = String(round1(state.stats.totalDamage));
     document.getElementById('statCombos').textContent = String(Object.keys(state.stats.combosUsed).length);
@@ -4943,32 +5431,72 @@
     }
   }
 
-  function drawArena(W, H) {
+  function ensureBgCache(W, H, hasBounce) {
+    var s = viewScale * viewDpr;
+    var cw = canvas.width || Math.round(W * s);
+    var ch = canvas.height || Math.round(H * s);
+    var key = cw + 'x' + ch + '@' + s.toFixed(4);
+    if (bgCacheKey !== key) {
+      bgCacheNormal = null;
+      bgCacheBounce = null;
+      bgCacheKey = key;
+    }
+    var target = hasBounce ? bgCacheBounce : bgCacheNormal;
+    if (target) return target;
+
+    var off = document.createElement('canvas');
+    off.width = cw;
+    off.height = ch;
+    var octx = off.getContext('2d', { alpha: false }) || off.getContext('2d');
+    octx.save();
+    octx.scale(s, s);
+
     // 低对比度暖白地砖，让前景主角/怪/弹丸彻底跳出来
-    ctx.fillStyle = '#FFFBF5';
-    ctx.fillRect(0, 0, W, H);
+    octx.fillStyle = '#FFFBF5';
+    octx.fillRect(0, 0, W, H);
 
     var tile = 42;
-    ctx.fillStyle = '#F8EFE3';
+    octx.fillStyle = '#F8EFE3';
     for (var y = CONFIG.wallThickness; y < H - CONFIG.wallThickness; y += tile) {
       for (var x = CONFIG.wallThickness; x < W - CONFIG.wallThickness; x += tile) {
         if (((Math.floor(x / tile) + Math.floor(y / tile)) % 2) === 0) {
-          ctx.fillRect(x, y, tile, tile);
+          octx.fillRect(x, y, tile, tile);
         }
       }
     }
 
     // 房间围墙（弹力墙壁道具生效时墙壁染上亮黄弹力边）
     var wt = CONFIG.wallThickness;
-    ctx.fillStyle = state.items.bounce > 0 ? '#FCD34D' : '#E8D2BA';
-    ctx.fillRect(0, 0, W, wt);
-    ctx.fillRect(0, H - wt, W, wt);
-    ctx.fillRect(0, 0, wt, H);
-    ctx.fillRect(W - wt, 0, wt, H);
+    octx.fillStyle = hasBounce ? '#FCD34D' : '#E8D2BA';
+    octx.fillRect(0, 0, W, wt);
+    octx.fillRect(0, H - wt, W, wt);
+    octx.fillRect(0, 0, wt, H);
+    octx.fillRect(W - wt, 0, wt, H);
 
-    ctx.strokeStyle = state.items.bounce > 0 ? '#D97706' : '#CAA886';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(wt, wt, W - wt * 2, H - wt * 2);
+    octx.strokeStyle = hasBounce ? '#D97706' : '#CAA886';
+    octx.lineWidth = 3;
+    octx.strokeRect(wt, wt, W - wt * 2, H - wt * 2);
+    octx.restore();
+
+    if (hasBounce) bgCacheBounce = off;
+    else bgCacheNormal = off;
+    return off;
+  }
+
+  function drawArena(W, H) {
+    var hasBounce = state.items.bounce > 0;
+    var bg = ensureBgCache(W, H, hasBounce);
+    if (state.shakeX === 0 && state.shakeY === 0) {
+      // 无抖屏时直接 1:1 像素块直拷，零重采样、零重复画砖块
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(bg, 0, 0);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = hasBounce ? '#FCD34D' : '#E8D2BA';
+      ctx.fillRect(-16, -16, W + 32, H + 32);
+      ctx.drawImage(bg, 0, 0, W, H);
+    }
   }
 
   function drawHazards() {
@@ -5090,36 +5618,116 @@
     ctx.fillText(txt, x, y);
   }
 
-  // 重量状态角标：能吸用青绿底，太重吸不动用深铁灰红边底，静态图一眼看得出谁能吸、谁太重
-  function drawHeavyOrSuckBadge(x, y, w, canSuck, isLarge) {
-    var txt = String(Math.ceil(w));
+  function drawRoundRectOn(c, x, y, w, h, r) {
+    var rr = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + w - rr, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rr);
+    c.lineTo(x + w, y + h - rr);
+    c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    c.lineTo(x + rr, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rr);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+
+  function getBadgeSprite(txt, canSuck, isLarge) {
+    var s = viewScale * viewDpr;
+    var sKey = s.toFixed(3);
+    if (badgeCacheScaleKey !== sKey) {
+      badgeCache = {};
+      badgeCacheCount = 0;
+      badgeCacheScaleKey = sKey;
+    }
+    var key = txt + '|' + (canSuck ? 1 : 0) + '|' + (isLarge ? 1 : 0);
+    if (badgeCache[key]) return badgeCache[key];
+
     var fSize = isLarge ? 13 : 10.5;
-    ctx.save();
-    ctx.font = '900 ' + fSize + 'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     var padX = isLarge ? 6 : 4.5;
+    ctx.font = '900 ' + fSize + 'px sans-serif';
     var bw = Math.max(isLarge ? 26 : 19, ctx.measureText(txt).width + padX * 2);
     var bh = isLarge ? 18 : 14;
-    drawRoundRect(x - bw * 0.5, y - bh * 0.5, bw, bh, bh * 0.5);
+    var margin = 3;
+    var logW = bw + margin * 2;
+    var logH = bh + margin * 2;
+
+    var off = document.createElement('canvas');
+    off.width = Math.max(2, Math.ceil(logW * s));
+    off.height = Math.max(2, Math.ceil(logH * s));
+    var octx = off.getContext('2d');
+    octx.scale(s, s);
+    octx.font = '900 ' + fSize + 'px sans-serif';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    drawRoundRectOn(octx, margin, margin, bw, bh, bh * 0.5);
     if (canSuck) {
-      ctx.fillStyle = '#0D9488';
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1.8;
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(txt, x, y + 0.5);
+      octx.fillStyle = '#0D9488';
+      octx.strokeStyle = '#FFFFFF';
+      octx.lineWidth = 1.8;
+      octx.fill();
+      octx.stroke();
+      octx.fillStyle = '#FFFFFF';
+      octx.fillText(txt, logW * 0.5, logH * 0.5 + 0.5);
     } else {
-      ctx.fillStyle = '#1E293B';
-      ctx.strokeStyle = '#F87171';
-      ctx.lineWidth = 1.8;
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#FEE2E2';
-      ctx.fillText(txt, x, y + 0.5);
+      octx.fillStyle = '#1E293B';
+      octx.strokeStyle = '#F87171';
+      octx.lineWidth = 1.8;
+      octx.fill();
+      octx.stroke();
+      octx.fillStyle = '#FEE2E2';
+      octx.fillText(txt, logW * 0.5, logH * 0.5 + 0.5);
     }
-    ctx.restore();
+
+    var entry = { canvas: off, w: logW, h: logH };
+    if (badgeCacheCount >= 120) {
+      badgeCache = {};
+      badgeCacheCount = 0;
+    }
+    badgeCache[key] = entry;
+    badgeCacheCount++;
+    return entry;
+  }
+
+  // 重量状态角标：能吸用青绿底，太重吸不动用深铁灰红边底，离屏缓存省去每帧重复文字光栅化
+  function drawHeavyOrSuckBadge(x, y, w, canSuck, isLarge) {
+    var txt = String(Math.ceil(w));
+    var sp = getBadgeSprite(txt, canSuck, isLarge);
+    ctx.drawImage(sp.canvas, x - sp.w * 0.5, y - sp.h * 0.5, sp.w, sp.h);
+  }
+
+  function getCrumbSprite(inRange) {
+    var s = viewScale * viewDpr;
+    var sKey = s.toFixed(3);
+    if (crumbSpriteScaleKey !== sKey) {
+      crumbSpriteCache = {};
+      crumbSpriteScaleKey = sKey;
+    }
+    var key = inRange ? '1' : '0';
+    if (crumbSpriteCache[key]) return crumbSpriteCache[key];
+
+    var def = CONFIG.props.crumb;
+    var r = def.radius;
+    var logSize = (r + 3) * 2;
+    var off = document.createElement('canvas');
+    off.width = Math.max(2, Math.ceil(logSize * s));
+    off.height = Math.max(2, Math.ceil(logSize * s));
+    var octx = off.getContext('2d');
+    octx.scale(s, s);
+    octx.translate(logSize * 0.5, logSize * 0.5);
+    octx.globalAlpha = inRange ? 0.95 : 0.78;
+    octx.fillStyle = def.color;
+    octx.strokeStyle = def.border;
+    octx.lineWidth = 1.5;
+    octx.beginPath();
+    octx.arc(0, 0, r, 0, Math.PI * 2);
+    octx.fill();
+    octx.stroke();
+
+    var entry = { canvas: off, size: logSize };
+    crumbSpriteCache[key] = entry;
+    return entry;
   }
 
   function drawProps() {
@@ -5131,6 +5739,11 @@
       var canSuck = canEntityBeSuckedNow(pr);
       var inRange = p.inhaling && dist(p.x, p.y, pr.x, pr.y) <= suckR + pr.radius + 6;
       var isCrumb = pr.propType === 'crumb';
+      if (isCrumb && pr.hitFlash <= 0 && pr.tooHeavyFlash <= 0 && Math.abs(pr.squashX - 1) < 0.03 && Math.abs(pr.squashY - 1) < 0.03) {
+        var csp = getCrumbSprite(inRange);
+        ctx.drawImage(csp.canvas, pr.x + jx - csp.size * 0.5, pr.y - csp.size * 0.5, csp.size, csp.size);
+        continue;
+      }
 
       ctx.save();
       ctx.translate(pr.x + jx, pr.y);
@@ -5554,6 +6167,26 @@
       }
     }
     ctx.restore();
+
+    // 正在往过拉的最多 3 个怪/杂物，画一条极简细青引流线（无虚线光栅开销），直观看出谁正在进嘴
+    if (!isFull) {
+      ctx.strokeStyle = 'rgba(14, 165, 233, 0.36)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var mi = 0; mi < state.monsters.length; mi++) {
+        var m = state.monsters[mi];
+        if (!m.beingPulled) continue;
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(p.x, p.y);
+      }
+      for (var pi = 0; pi < state.props.length; pi++) {
+        var pr = state.props[pi];
+        if (!pr.beingPulled) continue;
+        ctx.moveTo(pr.x, pr.y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
   }
 
   function drawAimSightline() {
@@ -5745,11 +6378,12 @@
     ctx.fill();
     ctx.stroke();
 
-    // 6. 透明大肚罐（看得见吞进去什么怪，装越满越鼓，满肚亮蓝/金框提示）
-    var tankR = r * (0.48 + 0.14 * clamp(p.bellyWeight / p.bellyMax, 0, 1));
-    ctx.fillStyle = '#E0F2FE';
-    ctx.strokeStyle = isFull ? '#2563EB' : '#0F172A';
-    ctx.lineWidth = isFull ? 2.8 : 2.2;
+    // 6. 透明大肚罐（看得见吞进去什么怪，装越满越鼓，每口咽下亮闪一下，满肚亮金/玫红呼吸框提示）
+    var swallowBoost = p.swallowPulse > 0 ? (p.swallowPulse / 0.18) * 0.08 : 0;
+    var tankR = r * (0.48 + 0.14 * clamp(p.bellyWeight / p.bellyMax, 0, 1) + swallowBoost);
+    ctx.fillStyle = p.swallowPulse > 0.06 ? '#F0F9FF' : '#E0F2FE';
+    ctx.strokeStyle = isFull ? (Math.floor(state.elapsed * 10) % 2 === 0 ? '#E11D48' : '#F59E0B') : (p.swallowPulse > 0 ? '#14B8A6' : '#0F172A');
+    ctx.lineWidth = isFull ? 3.2 : (p.swallowPulse > 0 ? 2.8 : 2.2);
     ctx.beginPath();
     ctx.arc(-r * 0.08, 0, tankR, 0, Math.PI * 2);
     ctx.fill();
@@ -5828,9 +6462,35 @@
 
     ctx.restore();
 
-    // 主角下方简洁状态标：满肚吸气时明确提示「满!松手喷」，其余显示肚量或残件体重
-    if (p.inhaling && isFull) {
-      drawWeightTag(p.x, p.y + r + 15, '满!松手喷', true, 11);
+    // 满了且按住或刚满那一刻：机甲顶部冒出醒目白蒸汽泡 + 呼吸环，看得出该松手了
+    if (isFull && (p.inhaling || p.fullAlertTimer > 0)) {
+      ctx.save();
+      var steamPulse = Math.sin(state.elapsed * 12) * 0.5 + 0.5;
+      ctx.strokeStyle = steamPulse > 0.5 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(245, 158, 11, 0.9)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + 9.5 + steamPulse * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      for (var si = 0; si < 3; si++) {
+        var sp = (state.elapsed * 2.1 + si * 0.33) % 1;
+        var sx = p.x + (si - 1) * 11 + Math.sin(state.elapsed * 7 + si) * 2;
+        var sy = p.y - r - 6 - sp * 18;
+        var sr = 4.2 + sp * 2.6;
+        ctx.globalAlpha = (1 - sp) * 0.85;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#F43F5E';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 主角下方简洁状态标：满肚吸气或刚满时明确提示「满!松手喷」，其余显示肚量或残件体重
+    if (isFull && (p.inhaling || p.fullAlertTimer > 0)) {
+      drawWeightTag(p.x, p.y + r + 15, hasGiantInBelly() ? '大招!松手喷' : '满!松手喷', true, 12);
     } else if (p.bellyWeight > 0) {
       drawWeightTag(p.x, p.y + r + 15, '肚' + p.bellyWeight + '/' + p.bellyMax, true, 10);
     } else if (p.bodyWeight < p.maxBodyWeight) {
@@ -5872,6 +6532,58 @@
     ctx.restore();
   }
 
+  function getEnemyProjSprite(r) {
+    var s = viewScale * viewDpr;
+    var sKey = s.toFixed(3);
+    if (enemyProjSpriteScaleKey !== sKey) {
+      enemyProjSpriteCache = {};
+      enemyProjSpriteScaleKey = sKey;
+    }
+    var key = String(r);
+    if (enemyProjSpriteCache[key]) return enemyProjSpriteCache[key];
+
+    var logSize = (r + 7) * 2;
+    var off = document.createElement('canvas');
+    off.width = Math.max(2, Math.ceil(logSize * s));
+    off.height = Math.max(2, Math.ceil(logSize * s));
+    var octx = off.getContext('2d');
+    octx.scale(s, s);
+    octx.translate(logSize * 0.5, logSize * 0.5);
+
+    octx.beginPath();
+    for (var k = 0; k < 12; k++) {
+      var a = (k / 12) * Math.PI * 2;
+      var sr = (k % 2 === 0) ? (r + 3.2) : (r * 0.72);
+      if (k === 0) octx.moveTo(Math.cos(a) * sr, Math.sin(a) * sr);
+      else octx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+    }
+    octx.closePath();
+    octx.strokeStyle = '#FFFFFF';
+    octx.lineWidth = 3.2;
+    octx.stroke();
+    octx.fillStyle = '#1A040B';
+    octx.fill();
+
+    octx.fillStyle = '#FF1744';
+    octx.beginPath();
+    octx.arc(0, 0, r * 0.66, 0, Math.PI * 2);
+    octx.fill();
+
+    octx.fillStyle = '#1A040B';
+    octx.beginPath();
+    octx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    octx.fill();
+
+    octx.fillStyle = '#FFFFFF';
+    octx.beginPath();
+    octx.arc(0, 0, Math.max(1.8, r * 0.19), 0, Math.PI * 2);
+    octx.fill();
+
+    var entry = { canvas: off, size: logSize };
+    enemyProjSpriteCache[key] = entry;
+    return entry;
+  }
+
   function drawEnemyProjs() {
     var p = state.player;
     var epSuckR = CONFIG.player.enemyProjSuckRadius;
@@ -5880,11 +6592,12 @@
       var canSuck = canEntityBeSuckedNow(ep);
       var inRange = p.inhaling && dist(p.x, p.y, ep.x, ep.y) <= epSuckR + ep.radius;
       var r = ep.radius;
+      var sp = getEnemyProjSprite(r);
 
       ctx.save();
       ctx.translate(ep.x, ep.y);
 
-      // 1. 可吸语义层：肚子还有空时紧贴外缘画细实线青绿环（不用虚线圈，满肚消失→纯危险敌弹）
+      // 1. 可吸语义层：肚子还有空时紧贴外缘画细实线青绿环（满肚消失→纯危险敌弹）
       if (canSuck) {
         ctx.strokeStyle = inRange ? '#0284C7' : '#0D9488';
         ctx.lineWidth = inRange ? 2.4 : 1.9;
@@ -5893,38 +6606,9 @@
         ctx.stroke();
       }
 
-      // 2. 统一敌弹伤害语义层：极深红黑尖刺球（高明度白分离环 + 6根黑红尖刺 + 深酒黑核心 + 亮红预警圈 + 白芯点）
-      //    彩色下绝不跟任何怪撞色；320宽与灰度下呈极暗尖刺黑球，与主角亮白光晕招式形成强烈反差！
+      // 2. 敌弹极深红黑尖刺球（使用离屏缓存精灵旋转绘制，外观不变且省去每帧 12 顶点路径光栅化）
       ctx.rotate(state.elapsed * 4.5 + ep.uid);
-      ctx.beginPath();
-      for (var k = 0; k < 12; k++) {
-        var a = (k / 12) * Math.PI * 2;
-        var sr = (k % 2 === 0) ? (r + 3.2) : (r * 0.72);
-        if (k === 0) ctx.moveTo(Math.cos(a) * sr, Math.sin(a) * sr);
-        else ctx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
-      }
-      ctx.closePath();
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 3.2;
-      ctx.stroke();
-      ctx.fillStyle = '#1A040B';
-      ctx.fill();
-
-      // 猩红危险环 + 极暗黑核 + 亮白针尖高光（强化敌弹锐利感）
-      ctx.fillStyle = '#FF1744';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.66, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#1A040B';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.max(1.8, r * 0.19), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.drawImage(sp.canvas, -sp.size * 0.5, -sp.size * 0.5, sp.size, sp.size);
 
       ctx.restore();
     }
@@ -6474,6 +7158,7 @@
     var isFull = isBellyFullOrLocked();
     var isEmpty = p.bellyWeight <= 0;
     bellyBarEl.classList.toggle('full', isFull);
+    bellyBarEl.classList.toggle('full-pop', isFull && p.fullAlertTimer > 0);
     bellyBarEl.classList.toggle('empty', isEmpty);
 
     if (hasGiantInBelly()) {
@@ -6499,7 +7184,7 @@
       }
       html += '<span class="recipe-name">' + getComboLabel(recipe) + '</span>';
     } else if (recipe.totalWeight <= 0 && lockedT && state.mode === 'playing') {
-      html = '<span class="recipe-name">按住吸一圈 · 松手自动打 ' + getTargetLogName(lockedT) + '</span>';
+      html = '<span class="recipe-name">按住一口口吸 · 满了松手打 ' + getTargetLogName(lockedT) + '</span>';
     } else {
       html = '<span class="recipe-name">' + getComboLabel(recipe) + '</span>';
     }
@@ -6659,8 +7344,8 @@
     if (!heldPointer.active) return;
     if (pid !== null && heldPointer.pointerId !== null && pid !== heldPointer.pointerId) return;
     var canSpit = shouldFire && state.mode === 'playing' && !state.bossSwallowAnim;
+    clearAllPullFlags(true);
     cancelHeldPointer();
-    clearAllPullFlags();
     if (canSpit) {
       startSpit();
     }
@@ -6838,15 +7523,18 @@
   });
 
   /* =========================================================================
-   * 主循环与帧耗时统计（供性能压测读数）
+   * 主循环与帧耗时统计（本地统计、不联网，供对局记录与性能压测使用）
    * ========================================================================= */
   var lastTime = 0;
+  var wasPlayingFrame = false;
   var perfStats = {
     frames: 0,
+    intervalFrames: 0,
     totalMs: 0,
     maxMs: 0,
     totalFrameIntervalMs: 0,
-    maxFrameIntervalMs: 0
+    maxFrameIntervalMs: 0,
+    intervals: []
   };
 
   function mainLoop(ts) {
@@ -6855,20 +7543,30 @@
     var dt = Math.min(0.05, rawInterval / 1000);
     lastTime = ts;
 
-    var t0 = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+    var isPlayingBefore = (state.mode === 'playing');
+    var t0 = nowMsPerf();
     stepGame(dt);
     render();
-    var t1 = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+    var t1 = nowMsPerf();
     var workMs = t1 - t0;
 
-    if (state.mode === 'playing') {
+    if (isPlayingBefore && state.mode === 'playing') {
+      var validInterval = (wasPlayingFrame && rawInterval > 0 && rawInterval < 2000) ? rawInterval : 0;
       perfStats.frames++;
       perfStats.totalMs += workMs;
       if (workMs > perfStats.maxMs) perfStats.maxMs = workMs;
-      if (rawInterval > 0 && rawInterval < 5000) {
-        perfStats.totalFrameIntervalMs += rawInterval;
-        if (rawInterval > perfStats.maxFrameIntervalMs) perfStats.maxFrameIntervalMs = rawInterval;
+      if (validInterval > 0) {
+        perfStats.intervalFrames++;
+        perfStats.totalFrameIntervalMs += validInterval;
+        if (validInterval > perfStats.maxFrameIntervalMs) perfStats.maxFrameIntervalMs = validInterval;
+        if (perfStats.intervals.length < 36000) perfStats.intervals.push(validInterval);
       }
+      if (currentRunLog && !currentRunLog.ended) {
+        recordRunPerfSample(currentRunLog, workMs, validInterval);
+      }
+      wasPlayingFrame = true;
+    } else {
+      wasPlayingFrame = false;
     }
 
     window.requestAnimationFrame(mainLoop);
@@ -6956,20 +7654,35 @@
       };
     },
     getPerf: function () {
+      var ints = perfStats.intervals.slice().sort(function (a, b) { return a - b; });
+      var n = ints.length;
+      var avgInt = perfStats.intervalFrames ? (perfStats.totalFrameIntervalMs / perfStats.intervalFrames) : 0;
+      var p95 = n > 0 ? ints[Math.min(n - 1, Math.floor(n * 0.95))] : 0;
+      var p99 = n > 0 ? ints[Math.min(n - 1, Math.floor(n * 0.99))] : 0;
       return {
         frames: perfStats.frames,
+        intervalFrames: perfStats.intervalFrames,
+        avgFps: avgInt > 0 ? round1(1000 / avgInt) : 0,
         avgWorkMs: perfStats.frames ? round1(perfStats.totalMs / perfStats.frames) : 0,
         maxWorkMs: round1(perfStats.maxMs),
-        avgFrameIntervalMs: perfStats.frames ? round1(perfStats.totalFrameIntervalMs / perfStats.frames) : 0,
-        maxFrameIntervalMs: round1(perfStats.maxFrameIntervalMs)
+        avgFrameIntervalMs: round1(avgInt),
+        p95IntervalMs: round1(p95),
+        p99IntervalMs: round1(p99),
+        maxFrameIntervalMs: round1(perfStats.maxFrameIntervalMs),
+        audioStats: Object.assign({}, audioStats),
+        currentRunPerf: currentRunLog ? (currentRunLog.ended ? currentRunLog.perfSummary : summarizeRunPerf(currentRunLog.perf)) : null
       };
     },
     resetPerf: function () {
       perfStats.frames = 0;
+      perfStats.intervalFrames = 0;
       perfStats.totalMs = 0;
       perfStats.maxMs = 0;
       perfStats.totalFrameIntervalMs = 0;
       perfStats.maxFrameIntervalMs = 0;
+      perfStats.intervals = [];
+      audioStats.created = 0;
+      audioStats.coalesced = 0;
     },
     roomToClient: function (rx, ry) {
       var r = canvas.getBoundingClientRect();
