@@ -848,8 +848,9 @@
       maxPullCount: 3,          // 怪和场景杂物同时最多往过拉的个数（近的优先）
       swallowInterval: 0.2,     // 怪和场景杂物每两口至少间隔（秒）
       pullSafeDuration: 1.0,    // 被吸过的怪和敌弹，停吸后碰到主角不伤人的保护时长（秒）
-      fullAutoSpitDelay: 0.12,  // 剩不到 1 点肚量就算满，隔 0.12 秒自动喷出
-      idleAutoSpitDelay: 1.5,   // 1.5 秒没吃到新东西也自动喷出
+      spitHoldDuration: 0.4,    // 吸满或停吃后先憋 0.4 秒再喷出
+      spitRestDuration: 0.2,    // 喷完后歇 0.2 秒再开始吸
+      idleAutoSpitDelay: 1.5,   // 1.5 秒没吃到新东西也先憋再喷
       thumbRadius: 24,          // 浮动摇杆行程半径（CSS像素，约 4mm 全速）
       thumbDeadZone: 3,         // 摇杆死区（CSS像素）
       thumbMinStrength: 0.35,   // 起步最低速度系数（消除起步粘滞）
@@ -1008,7 +1009,10 @@
       maxCrumbs: 20,
       maxParticles: 120,
       maxLightnings: 22,
-      maxFloatTexts: 14
+      maxFloatTexts: 14,
+      maxHitEffects: 26,
+      maxKillEffects: 16,
+      maxSlimeSplashes: 8
     },
 
     // 三章推进结构（BOSS 前分别 2、3、3 间房，BOSS 重量 350 / 520 / 700）
@@ -1520,9 +1524,26 @@
         jitterTimer: 0,
         invulnTimer: 0,
         inhaling: true,
+        spitState: 'inhale',       // 'inhale' | 'hold' | 'spit' | 'rest'
+        holdTimer: -1,             // >=0 时表示正在憋气倒计时（默认 0.4s）
+        holdDuration: CONFIG.player.spitHoldDuration,
+        holdReason: 'full',        // 'full' | 'idle'
+        restTimer: 0,              // >0 时表示喷完正在歇气（默认 0.3s）
+        spitFxTimer: 0,            // 喷出瞬间的喷口爆发/后坐力表现计时
+        spitFxDuration: 0.26,
+        spitDirAngle: -Math.PI / 2,// 最近一口喷射的方向（与走路/面向独立）
+        spitShapeId: null,         // 最近一口喷射的形状
+        spitEffectIds: [],         // 最近一口喷射的效果
+        spitIsMega: false,         // 最近一口是否为大招
+        recoilX: 0,                // 纯视觉后坐力位移（绝不改 p.x/p.y）
+        recoilY: 0,
+        lastFullTime: -1,          // 观测：最近一次进入满肚憋气的时间
+        lastSpitStartTime: -1,     // 观测：最近一次开始喷出的时间
+        lastSpitEndTime: -1,       // 观测：最近一次喷完进入歇气的时间
+        lastInhaleResumeTime: -1,  // 观测：最近一次歇完恢复吸气的时间
         fullFlash: 0,
-        fullSpitTimer: -1,         // >=0 时表示已满正在 0.12 秒喷射倒计时
-        sinceLastSwallow: 0,       // 距上次吃到新东西已过多少秒（>=1.5s 自动喷）
+        fullSpitTimer: -1,         // 与 holdTimer 同步保留，兼容既有读数
+        sinceLastSwallow: 0,       // 距上次吃到新东西已过多少秒（>=1.5s 先憋再喷）
         swallowCooldown: 0,
         swallowPulse: 0,
         fullAlertTimer: 0,
@@ -1557,6 +1578,10 @@
       slimeEmitters: [],        // 史莱姆形状：边走边在身后留黏液带的发射状态
       slimeRibbons: [],         // 史莱姆形状：铺在地上的荧光柠绿螺旋黏液节点
       slimeRibbonSeq: 0,
+      slimeSplashes: [],        // 史莱姆喷出瞬间朝目标吐出的大黏液团（纯视觉）
+      hitEffects: [],           // 被这一口打中的受击闪光星爆与方向冲击弧
+      spitGuardPuffs: [],       // 喷/歇期间气浪顶开接触点的轻量气流弧
+      killEffects: [],          // 被这一口打死的怪碎片爆散演出
       lightnings: [],           // 连锁闪电折线
       particles: [],            // 命中闪光、碎屑、火星、雪花、泡泡
       rings: [],                // 冲击波/打嗝波/合体波
@@ -2746,6 +2771,10 @@
     state.hazards = [];
     state.slimeEmitters = [];
     state.slimeRibbons = [];
+    state.slimeSplashes = [];
+    state.hitEffects = [];
+    state.spitGuardPuffs = [];
+    state.killEffects = [];
     state.boss = null;
     state.bossEatFx = [];
     state.fieldPickups = [];
@@ -2760,8 +2789,7 @@
     p.aimAngle = -Math.PI / 2;
     p.bodyShape = null;
     p.belly = [];
-    p.fullSpitTimer = -1;
-    p.sinceLastSwallow = 0;
+    resetPlayerSpitRhythm();
     recomputeBelly();
 
     var ids = pickDistinctMonsterIds(3, null);
@@ -3087,6 +3115,10 @@
     state.hazards = [];
     state.slimeEmitters = [];
     state.slimeRibbons = [];
+    state.slimeSplashes = [];
+    state.hitEffects = [];
+    state.spitGuardPuffs = [];
+    state.killEffects = [];
     state.lightnings = [];
     state.spitQueue = [];
     state.bossEatFx = [];
@@ -3098,8 +3130,7 @@
     if (!p.bodyShape) p.bodyShape = 'chili';
     // 主角从下方门口走进新房间，手指无需抬起
     p.belly = [];
-    p.fullSpitTimer = -1;
-    p.sinceLastSwallow = 0;
+    resetPlayerSpitRhythm();
     recomputeBelly();
     p.x = CONFIG.roomWidth * 0.5;
     p.y = CONFIG.roomHeight - CONFIG.wallThickness - p.radius - 14;
@@ -3196,12 +3227,17 @@
     state.hazards = [];
     state.slimeEmitters = [];
     state.slimeRibbons = [];
+    state.slimeSplashes = [];
+    state.hitEffects = [];
+    state.spitGuardPuffs = [];
+    state.killEffects = [];
     state.props = [];
     state.monsters = [];
     state.boss = null;
     state.bossEatFx = [];
     state.spitQueue = [];
     state.roomClearTimer = 0;
+    resetPlayerSpitRhythm();
 
     setupRoomRewardPhase(state.roomReward, !!isDoubled, false);
   }
@@ -3517,18 +3553,95 @@
     return false;
   }
 
-  // 剩余肚量不到 1 点就算满（隔 0.12 秒自动喷）
+  // 剩余肚量不到 1 点就算满（吸满先憋 0.4 秒再喷）
   function isBellyFullOrLocked() {
     var p = state.player;
     return hasGiantInBelly() || (p.bellyMax - p.bellyWeight < 1 - 0.0001);
+  }
+
+  // 是否处于允许吸取怪、杂物、敌弹和回吸弹的「吸」段（憋/喷/歇段不吸，零件始终照吸）
+  function canInhaleFood() {
+    var p = state.player;
+    return state.mode === 'playing' && state.phase === 'combat' && !state.bossSwallowAnim && p.spitState === 'inhale';
+  }
+
+  // 从喷出去到歇完：身周气浪护身，碰到的小怪、敌弹与 BOSS 平时蹭到会被顶开、不掉零件（BOSS 冲撞照样伤）
+  function isSpitGuardActive() {
+    var p = state.player;
+    return state.mode === 'playing' && state.phase === 'combat' && !state.bossSwallowAnim
+      && (p.spitState === 'spit' || p.spitState === 'rest');
+  }
+
+  function spawnSpitGuardPuff(x, y, ang, r) {
+    if (!state.spitGuardPuffs) state.spitGuardPuffs = [];
+    if (state.spitGuardPuffs.length >= 12) state.spitGuardPuffs.shift();
+    state.spitGuardPuffs.push({
+      x: x,
+      y: y,
+      ang: ang,
+      r: r || 14,
+      life: 0.16,
+      maxLife: 0.16
+    });
+    spawnParticles(x, y, '#E0F2FE', 2, 95, ang, 0.75);
+  }
+
+  function resetPlayerSpitRhythm() {
+    var p = state.player;
+    p.spitState = 'inhale';
+    p.holdTimer = -1;
+    p.holdDuration = CONFIG.player.spitHoldDuration;
+    p.holdReason = 'full';
+    p.fullSpitTimer = -1;
+    p.restTimer = 0;
+    p.spitFxTimer = 0;
+    p.sinceLastSwallow = 0;
+    p.recoilX = 0;
+    p.recoilY = 0;
+  }
+
+  function beginSpitHold(reason) {
+    var p = state.player;
+    if (p.belly.length === 0 || p.bellyWeight <= 0) return;
+    if (p.spitState === 'hold') return;
+    var holdDur = Math.max(0.05, CONFIG.player.spitHoldDuration);
+    p.spitState = 'hold';
+    p.holdReason = reason || 'full';
+    p.holdDuration = holdDur;
+    p.holdTimer = holdDur;
+    p.fullSpitTimer = holdDur;
+    p.restTimer = 0;
+    p.fullAlertTimer = holdDur;
+    p.fullFlash = holdDur;
+    p.lastFullTime = state.elapsed;
+    p.squashX = 1.24;
+    p.squashY = 1.24;
+    sfxBellyFull(hasGiantInBelly());
+    addRing(p.x, p.y, p.radius + 26, p.radius * 0.8, '#F59E0B', holdDur * 0.85, 4.5);
+    state.hudDirty = true;
+  }
+
+  function enterSpitRest() {
+    var p = state.player;
+    var restDur = Math.max(0, CONFIG.player.spitRestDuration);
+    p.lastSpitEndTime = state.elapsed;
+    if (restDur <= 0.0001) {
+      p.spitState = 'inhale';
+      p.restTimer = 0;
+      p.lastInhaleResumeTime = state.elapsed;
+    } else {
+      p.spitState = 'rest';
+      p.restTimer = restDur;
+    }
+    state.hudDirty = true;
   }
 
   function isAlmostFullToPreview() {
     var p = state.player;
     if (state.mode !== 'playing' || state.phase !== 'combat' || state.bossSwallowAnim) return false;
     if (p.belly.length === 0 || p.bellyWeight <= 0) return false;
-    return isBellyFullOrLocked()
-      || p.fullSpitTimer >= 0
+    return p.spitState === 'hold'
+      || isBellyFullOrLocked()
       || p.bellyWeight >= p.bellyMax * 0.6 - 0.001
       || p.sinceLastSwallow >= 0.9;
   }
@@ -3703,11 +3816,15 @@
     p.bellyMax = CONFIG.player.bellyMax + (state.bellyBonus || 0) + state.items.extra_slot * 2;
     if (p.belly.length === 0 || p.bellyWeight <= 0.001) {
       p.burpUsedThisFill = false;
-      p.fullSpitTimer = -1;
       p.sinceLastSwallow = 0;
-    } else if (!isBellyFullOrLocked()) {
-      p.fullSpitTimer = -1;
+      if (p.spitState === 'hold') {
+        // 憋气期间肚子被彻底撞空，不再硬喷，回到吸气段
+        p.spitState = 'inhale';
+        p.holdTimer = -1;
+        p.fullSpitTimer = -1;
+      }
     }
+    // 注意：憋气期间挨打只撞掉一部分、肚子里还剩东西时，保留 spitState === 'hold' 与 holdTimer 照常倒计时，不重新憋！
     var fillRatio = hasGiantInBelly() ? 1 : clamp(p.bellyWeight / p.bellyMax, 0, 1);
     p.targetRadius = CONFIG.player.baseRadius + (CONFIG.player.maxRadius - CONFIG.player.baseRadius) * fillRatio;
     state.hudDirty = true;
@@ -3939,19 +4056,8 @@
     checkMergeInBelly();
 
     var nowFull = isBellyFullOrLocked();
-    var mergedNow = (state.stats.mergeTriggers > prevMergeCount);
     if (!wasFull && nowFull) {
-      p.fullSpitTimer = CONFIG.player.fullAutoSpitDelay;
-      p.fullAlertTimer = 0.36;
-      p.fullFlash = 0.36;
-      p.squashX = 1.36;
-      p.squashY = 1.36;
-      sfxBellyFull(!!entry.isGiant || hasGiantInBelly());
-      addRing(p.x, p.y, p.radius * 0.85, p.radius + 54, '#F59E0B', 0.32, 5);
-      addRing(p.x, p.y, p.radius * 0.75, p.radius + 36, '#F43F5E', 0.24, 3.5);
-      if (!mergedNow) {
-        addPlayerStatusText(hasGiantInBelly() ? '大招! 自动喷' : '满了! 自动喷', '#E11D48', 13);
-      }
+      beginSpitHold('full');
     } else {
       var fillRatio = p.bellyMax > 0 ? clamp(p.bellyWeight / p.bellyMax, 0, 1) : 0;
       sfxSwallow(p.belly.length, !!entry.isGiant || isGiantWeight(entry.weight), fillRatio);
@@ -4023,21 +4129,37 @@
     }
     logSpitEvent(state.stats.lastSpitId, recipe, aimLabel, spitAng, spitBellyNames, totalW, isMega, reason);
 
-    // 清空肚子与自动喷计时
+    // 清空肚子与憋气计时，进入「喷」段
     var swallowedCount = p.belly.length;
+    var spitPrimaryCol = recipe.shapeId
+      ? (recipe.shapeId === 'slime' ? '#84CC16' : CONFIG.monsters[recipe.shapeId].color)
+      : '#F59E0B';
+    state.lastSpitColor = spitPrimaryCol;
     p.belly = [];
+    p.holdTimer = -1;
     p.fullSpitTimer = -1;
     p.sinceLastSwallow = 0;
+    p.spitState = 'spit';
+    p.lastSpitStartTime = state.elapsed;
+    p.spitDirAngle = spitAng;
+    p.spitShapeId = recipe.shapeId;
+    p.spitEffectIds = recipe.isPureProp ? [] : recipe.effectIds.slice();
+    p.spitIsMega = isMega;
+    p.spitFxDuration = isMega ? 0.30 : 0.24;
+    p.spitFxTimer = p.spitFxDuration;
     recomputeBelly();
 
-    // 主角喷射反冲形变
-    p.squashX = isMega ? 0.68 : 0.82;
-    p.squashY = isMega ? 1.36 : 1.2;
+    // 主角喷射反冲形变 + 纯视觉后坐力位移（被顶了一下；不动走路位置/方向/吸向）
+    var recoilAmp = isMega ? 14 : 10;
+    p.recoilX = -Math.cos(spitAng) * recoilAmp;
+    p.recoilY = -Math.sin(spitAng) * recoilAmp;
+    p.squashX = isMega ? 0.62 : 0.72;
+    p.squashY = isMega ? 1.42 : 1.28;
     p.squashAngle = spitAng;
     sfxSpit(isMega);
+    addRing(p.x + Math.cos(spitAng) * (p.radius * 0.6), p.y + Math.sin(spitAng) * (p.radius * 0.6), 8, isMega ? 54 : 38, spitPrimaryCol, 0.22, isMega ? 5.5 : 4);
 
     if (isMega) {
-      addPlayerStatusText(recipe.hasMerged ? '合体大招!' : (recipe.isPureProp ? '重物轰击!' : '招牌大招!'), '#EA580C', 13);
       if (recipe.shapeId === 'jelly') {
         // 水母大招：3 道紧凑巨型月牙潮，喷的这一阵横着走可把宽弧扫得更宽
         var megaJellyShots = 3;
@@ -4088,6 +4210,14 @@
         });
       }
       state.spitTimer = shotGap;
+    }
+
+    // 单发喷完立刻进入「歇」段（0.2s 后再吸）；boss_clear 仅清肚让路不耽误吞 BOSS
+    if (reason === 'boss_clear') {
+      state.spitQueue = [];
+      p.spitState = 'inhale';
+    } else if (state.spitQueue.length === 0) {
+      enterSpitRest();
     }
   }
 
@@ -4556,7 +4686,36 @@
       state.slimeEmitters.push(emitter);
       // 立刻在脚下留第 1 摊黏液
       pushSlimeRibbonNode(emitter, p.x, p.y, 0);
-      addRing(p.x, p.y, p.radius * 0.7, slMetrics.nodeRadius + 14, '#84CC16', 0.28, 4);
+      addRing(p.x, p.y, p.radius * 0.7, slMetrics.nodeRadius + 20, '#84CC16', 0.30, 5);
+
+      // 史莱姆喷出瞬间朝目标方向吐出一大团荧光柠绿黏液（纯视觉表现，不改动总伤与走留黏液玩法）
+      var splashDist = isMega ? 148 : 112;
+      if (state.aimTargetPos) {
+        var rawAimD = dist(p.x, p.y, state.aimTargetPos.x, state.aimTargetPos.y);
+        if (state.boss && dist(state.aimTargetPos.x, state.aimTargetPos.y, state.boss.x, state.boss.y) <= state.boss.radius + 16) {
+          splashDist = clamp(rawAimD - state.boss.radius * 0.88, 56, isMega ? 156 : 126);
+        } else {
+          splashDist = clamp(rawAimD, 74, isMega ? 168 : 138);
+        }
+      }
+      var splashEx = clamp(p.x + Math.cos(ang) * splashDist, CONFIG.wallThickness + 20, CONFIG.roomWidth - CONFIG.wallThickness - 20);
+      var splashEy = clamp(p.y + Math.sin(ang) * splashDist, CONFIG.wallThickness + 20, CONFIG.roomHeight - CONFIG.wallThickness - 20);
+      if (state.slimeSplashes.length >= CONFIG.limits.maxSlimeSplashes) {
+        state.slimeSplashes.shift();
+      }
+      state.slimeSplashes.push({
+        sx: muzzleX,
+        sy: muzzleY,
+        ex: splashEx,
+        ey: splashEy,
+        angle: ang,
+        radius: isMega ? 34 : 26,
+        effects: effects.slice(),
+        isMega: isMega,
+        age: 0,
+        flyDur: isMega ? 0.27 : 0.23,
+        splashDur: isMega ? 0.30 : 0.25
+      });
 
       // 若带有后吞效果（含史莱姆冒泡毒潭、闪电、火圈、霜冻、地刺、分裂），在起始点立刻展现清晰视觉反馈
       if (effects.length > 0) {
@@ -5100,13 +5259,14 @@
   }
 
   function addPlayerStatusText(text, color, size) {
-    // 主角自身提示单槽替换，始终避开主角机身且绝不两层叠字
+    // 主角自身提示单槽替换，严格避开主角机身及上下贴身胶囊，绝不叠字
     var p = state.player;
     var fSize = size || 13;
-    var safeTop = CONFIG.wallThickness + 28;
-    var y = p.y - p.radius - 34;
+    var rVis = p.radius * (p.spitState === 'hold' ? 1.32 : 1.0);
+    var safeTop = CONFIG.wallThickness + 16;
+    var y = p.y - rVis - 46;
     if (y < safeTop) {
-      y = p.y + p.radius + 36;
+      y = Math.min(CONFIG.roomHeight - CONFIG.wallThickness - 16, p.y + rVis + 46);
     }
     var x = clamp(p.x, CONFIG.wallThickness + 56, CONFIG.roomWidth - CONFIG.wallThickness - 56);
     for (var i = state.floatTexts.length - 1; i >= 0; i--) {
@@ -5122,12 +5282,12 @@
       targetUid: null,
       dmgSum: 0,
       x: x, y: y,
-      vy: -22,
+      vy: -16,
       text: text,
       color: color || '#3D2C2E',
       size: fSize,
-      life: 0.78,
-      maxLife: 0.78
+      life: 0.72,
+      maxLife: 0.72
     });
   }
 
@@ -5240,15 +5400,44 @@
     }
 
     // 受击反馈全部留在被打的那只身上（不停全场、不抖屏；持续伤害连单只停顿也不要）
+    var hitAccentCol = state.lastSpitColor || '#F59E0B';
+    var isBossTarget = (target.kind === 'boss');
     if (isDot) {
-      target.hitFlash = Math.max(target.hitFlash || 0, 0.07);
+      target.hitFlash = Math.max(target.hitFlash || 0, 0.11);
+      target.hitColor = hitAccentCol;
+      if (target.kind !== 'prop') {
+        if (state.hitEffects.length >= CONFIG.limits.maxHitEffects) state.hitEffects.shift();
+        if (isBossTarget) {
+          var dotAng = isFinite(hitAng) ? hitAng : ((state.elapsed * 3.7) % (Math.PI * 2));
+          state.hitEffects.push({
+            x: target.x - Math.cos(dotAng) * (target.radius * 0.94),
+            y: target.y - Math.sin(dotAng) * (target.radius * 0.94),
+            ang: dotAng,
+            r: 12,
+            color: hitAccentCol,
+            life: 0.13, maxLife: 0.13,
+            heavy: false,
+            onBoss: true
+          });
+        } else {
+          state.hitEffects.push({
+            x: target.x, y: target.y,
+            ang: hitAng,
+            r: Math.max(18, target.radius * 1.15),
+            color: hitAccentCol,
+            life: 0.16, maxLife: 0.16,
+            heavy: false
+          });
+        }
+      }
       addDamageFloatText(target, dmg, 'light');
       sfxHit(false, true);
     } else {
-      target.hitFlash = tier === 'heavy' ? 0.16 : 0.13;
-      target.squashX = tier === 'heavy' ? 1.38 : (tier === 'med' ? 1.28 : 1.22);
-      target.squashY = tier === 'heavy' ? 0.68 : (tier === 'med' ? 0.76 : 0.82);
-      target.jitter = tier === 'heavy' ? 0.14 : 0.09;
+      target.hitFlash = tier === 'heavy' ? 0.20 : 0.16;
+      target.hitColor = hitAccentCol;
+      target.squashX = tier === 'heavy' ? 1.40 : (tier === 'med' ? 1.30 : 1.24);
+      target.squashY = tier === 'heavy' ? 0.65 : (tier === 'med' ? 0.74 : 0.80);
+      target.jitter = tier === 'heavy' ? 0.15 : 0.10;
       var pauseDur = tier === 'heavy'
         ? CONFIG.juice.targetHitPauseHeavy
         : (tier === 'med' ? CONFIG.juice.targetHitPauseMed : CONFIG.juice.targetHitPauseLight);
@@ -5256,15 +5445,32 @@
 
       // 击退
       var kb = tier === 'heavy' ? 150 : (tier === 'med' ? 85 : 42);
-      if (target.kind === 'boss') kb *= 0.28;
+      if (isBossTarget) kb *= 0.28;
       target.vx = (target.vx || 0) + Math.cos(hitAng) * kb;
       target.vy = (target.vy || 0) + Math.sin(hitAng) * kb;
 
-      // 接触亮点
-      var hx = target.x - Math.cos(hitAng) * (target.radius * 0.55);
-      var hy = target.y - Math.sin(hitAng) * (target.radius * 0.55);
-      addRing(hx, hy, 4, tier === 'heavy' ? 32 : 20, '#FFFFFF', 0.16, 3);
-      spawnParticles(hx, hy, '#FEF08A', tier === 'heavy' ? 8 : 4, 145, hitAng + Math.PI, 1.3);
+      // 接触亮点 + 醒目方向性受击爆星（打中 BOSS 时落在外沿并控制大小，绝不盖住眼睛和嘴）
+      var hitEdgeOffset = isBossTarget ? (target.radius * 0.96) : (target.radius * 0.45);
+      var hx = target.x - Math.cos(hitAng) * hitEdgeOffset;
+      var hy = target.y - Math.sin(hitAng) * hitEdgeOffset;
+      if (state.hitEffects.length >= CONFIG.limits.maxHitEffects) state.hitEffects.shift();
+      state.hitEffects.push({
+        x: hx, y: hy,
+        ang: hitAng,
+        r: isBossTarget ? (tier === 'heavy' ? 21 : 16) : Math.max(22, target.radius * (tier === 'heavy' ? 1.55 : 1.32)),
+        color: hitAccentCol,
+        life: isBossTarget ? (tier === 'heavy' ? 0.20 : 0.16) : (tier === 'heavy' ? 0.26 : 0.22),
+        maxLife: isBossTarget ? (tier === 'heavy' ? 0.20 : 0.16) : (tier === 'heavy' ? 0.26 : 0.22),
+        heavy: tier === 'heavy',
+        onBoss: isBossTarget
+      });
+      if (isBossTarget) {
+        addRing(hx, hy, 4, tier === 'heavy' ? 26 : 19, hitAccentCol, 0.16, tier === 'heavy' ? 3.5 : 2.6);
+        spawnParticles(hx, hy, '#FEF08A', tier === 'heavy' ? 6 : 4, 150, hitAng + Math.PI, 1.35);
+      } else {
+        addRing(hx, hy, 5, tier === 'heavy' ? 40 : 28, hitAccentCol, 0.20, tier === 'heavy' ? 4.5 : 3.5);
+        spawnParticles(hx, hy, '#FEF08A', tier === 'heavy' ? 8 : 5, 160, hitAng, 1.35);
+      }
       addDamageFloatText(target, dmg, tier);
       sfxHit(tier === 'heavy', false);
     }
@@ -5283,9 +5489,22 @@
       target.radius = Math.max(11, target.baseRadius * (0.55 + 0.45 * Math.sqrt(mRatio)));
       if (dropped > 0) spawnDroppedCrumbs(target.x, target.y, Math.min(dropped, 2), false);
       if (target.weight <= 0.05) {
+        var deadCol = CONFIG.monsters[target.monsterId].color;
+        if (state.killEffects.length >= CONFIG.limits.maxKillEffects) state.killEffects.shift();
+        state.killEffects.push({
+          x: target.x,
+          y: target.y,
+          ang: hitAng,
+          r: Math.max(16, target.baseRadius),
+          color: deadCol,
+          accent: hitAccentCol,
+          life: 0.32,
+          maxLife: 0.32
+        });
+        addRing(target.x, target.y, target.radius * 0.6, target.radius + 36, hitAccentCol, 0.26, 4.5);
         removeFromArray(state.monsters, target);
         spawnDroppedCrumbs(target.x, target.y, target.isBig ? 4 : 1, false);
-        spawnParticles(target.x, target.y, CONFIG.monsters[target.monsterId].color, 10, 170, 0, Math.PI * 2);
+        spawnParticles(target.x, target.y, deadCol, 12, 195, hitAng, 2.2);
       }
     } else if (target.kind === 'boss') {
       // BOSS 最低保留到可被一口吞的 1 重量（打到 <= 肚量时大力提示一口吞掉）
@@ -5548,6 +5767,7 @@
     var p = state.player;
     var remCap = round1(p.bellyMax - p.bellyWeight);
     if (!entity || entity.weight <= 0) return false;
+    if (!canInhaleFood()) return false;
     if (entity.kind === 'boss') {
       // 能一口吞的 BOSS（重量 <= 总肚量），到嘴边时会自动先清肚再吞
       return entity.weight <= p.bellyMax + 0.001;
@@ -5708,13 +5928,13 @@
     if (state.boss) state.boss.beingPulled = false;
 
     try {
-      if (!p.inhaling) return;
+      if (state.mode !== 'playing' || state.bossSwallowAnim) return;
 
       var suckR = CONFIG.player.inhaleRange;
       var epSuckR = CONFIG.player.enemyProjSuckRange;
       var limbR = CONFIG.player.limbSuckRadius;
 
-      // 0. 优先吸回自己撞掉的机甲零件（不分前后 360°，不占 3 名额，不等 0.2s，不占肚量，满肚也能立刻装回）
+      // 0. 优先吸回自己撞掉的机甲零件（不分前后 360°，憋和歇的时候照样吸回来，不占肚量）
       var limbSnap = state.limbs.slice();
       for (var li = 0; li < limbSnap.length; li++) {
         var lb = limbSnap[li];
@@ -5755,6 +5975,11 @@
       // 非战斗选形状/选道具阶段只处理场内选项，不吸普通战斗物
       if (state.phase !== 'combat') {
         updateFieldPickups(dt);
+        return;
+      }
+
+      // 憋、喷、歇三段绝不吸怪、杂物、敌弹和回吸弹（只走路 + 照常吸零件）
+      if (!canInhaleFood()) {
         return;
       }
 
@@ -5816,7 +6041,7 @@
 
       var exemptReservedW = 0;
       for (var xi = 0; xi < exemptList.length; xi++) {
-        if (isBellyFullOrLocked() || remCap <= 0.001) break;
+        if (!canInhaleFood() || isBellyFullOrLocked() || remCap <= 0.001) break;
         var xc = exemptList[xi];
         var xobj = xc.obj;
         if (xc.type === 'enemyProj') {
@@ -5913,7 +6138,7 @@
 
       for (var ci = 0; ci < candidates.length; ci++) {
         remCap = round1(p.bellyMax - p.bellyWeight);
-        if (isBellyFullOrLocked() || remCap <= 0.001) break;
+        if (!canInhaleFood() || isBellyFullOrLocked() || remCap <= 0.001) break;
         var c = candidates[ci];
         var obj = c.obj;
         if (c.type === 'monster' && state.monsters.indexOf(obj) < 0) continue;
@@ -6156,13 +6381,16 @@
     if (p.burpCooldown > 0) p.burpCooldown = Math.max(0, p.burpCooldown - dt);
     if (p.jitterTimer > 0) p.jitterTimer = Math.max(0, p.jitterTimer - dt);
 
-    // 形变弹回原位
+    // 形变与纯视觉后坐力弹回原位（绝不改变走路位置/方向/吸向）
     p.squashX += (1 - p.squashX) * Math.min(1, dt * 14);
     p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
     p.radius += (p.targetRadius - p.radius) * Math.min(1, dt * 12);
-
-    // 单拇指只管走路：面向哪就一直吸哪，松手只是站住并朝最后走的方向继续吸
-    p.inhaling = (state.mode === 'playing' && !state.bossSwallowAnim);
+    var recoilDecay = Math.pow(0.00012, dt);
+    p.recoilX *= recoilDecay;
+    p.recoilY *= recoilDecay;
+    if (Math.abs(p.recoilX) < 0.08) p.recoilX = 0;
+    if (Math.abs(p.recoilY) < 0.08) p.recoilY = 0;
+    if (p.spitFxTimer > 0) p.spitFxTimer = Math.max(0, p.spitFxTimer - dt);
 
     if (inp.active && inp.mag > 0.01) {
       var sp = CONFIG.player.moveSpeed * Math.min(1, inp.mag);
@@ -6181,28 +6409,57 @@
     p.x = clamp(p.x, pad, CONFIG.roomWidth - pad);
     p.y = clamp(p.y, pad, CONFIG.roomHeight - pad);
 
-    // 自动喷：剩余肚量不到 1 点就算满（隔 0.12 秒喷出）；1.5 秒没吃到新东西也喷
-    if (state.phase === 'combat' && p.belly.length > 0 && p.bellyWeight > 0) {
-      if (isBellyFullOrLocked()) {
-        if (p.fullSpitTimer < 0) {
-          p.fullSpitTimer = CONFIG.player.fullAutoSpitDelay;
+    // 四段节拍：吸(inhale) → 憋(hold 0.4s) → 喷(spit) → 歇(rest 0.2s) → 再吸
+    if (state.phase === 'combat') {
+      if (p.spitState === 'hold') {
+        if (p.belly.length === 0 || p.bellyWeight <= 0) {
+          p.spitState = 'inhale';
+          p.holdTimer = -1;
+          p.fullSpitTimer = -1;
+          p.sinceLastSwallow = 0;
         } else {
-          p.fullSpitTimer -= dt;
-          if (p.fullSpitTimer <= 0) {
-            startSpit('full');
+          p.holdTimer -= dt;
+          p.fullSpitTimer = Math.max(0, p.holdTimer);
+          if (p.holdTimer <= 0.0001) {
+            startSpit(p.holdReason || 'full');
           }
         }
+      } else if (p.spitState === 'spit') {
+        if (state.spitQueue.length === 0) {
+          enterSpitRest();
+        }
+      } else if (p.spitState === 'rest') {
+        p.restTimer -= dt;
+        if (p.restTimer <= 0.0001) {
+          p.restTimer = 0;
+          p.spitState = 'inhale';
+          p.lastInhaleResumeTime = state.elapsed;
+          state.hudDirty = true;
+        }
       } else {
-        p.fullSpitTimer = -1;
-        p.sinceLastSwallow += dt;
-        if (p.sinceLastSwallow >= CONFIG.player.idleAutoSpitDelay) {
-          startSpit('idle');
+        if (p.belly.length > 0 && p.bellyWeight > 0) {
+          if (isBellyFullOrLocked()) {
+            beginSpitHold('full');
+          } else {
+            p.sinceLastSwallow += dt;
+            if (p.sinceLastSwallow >= CONFIG.player.idleAutoSpitDelay) {
+              beginSpitHold('idle');
+            }
+          }
+        } else {
+          p.sinceLastSwallow = 0;
         }
       }
     } else {
-      p.fullSpitTimer = -1;
-      if (p.belly.length === 0) p.sinceLastSwallow = 0;
+      if (p.spitState !== 'inhale') {
+        resetPlayerSpitRhythm();
+      } else if (p.belly.length === 0) {
+        p.sinceLastSwallow = 0;
+      }
     }
+
+    // 战斗中只有「吸」段开启吸气，憋/喷/歇三段关吸（零件仍照常吸回）
+    p.inhaling = (state.mode === 'playing' && !state.bossSwallowAnim && (state.phase !== 'combat' || p.spitState === 'inhale'));
   }
 
   function updateLimbs(dt) {
@@ -6253,12 +6510,22 @@
     if (state.spitTimer <= 0) {
       var next = state.spitQueue.shift();
       updateAutoAim();
-      var liveAng = state.player.aimAngle;
+      var p = state.player;
+      var liveAng = p.aimAngle;
+      p.spitDirAngle = liveAng;
+      p.spitFxTimer = Math.max(p.spitFxTimer, next.isMega ? 0.24 : 0.18);
+      p.recoilX = -Math.cos(liveAng) * (next.isMega ? 10 : 6.5);
+      p.recoilY = -Math.sin(liveAng) * (next.isMega ? 10 : 6.5);
       fireSingleSalvo(next.recipe, next.damage, !!next.isMega, next.spitId, next.weightShare, liveAng);
       sfxSpit(!!next.isMega);
-      state.player.squashX = 0.86;
-      state.player.squashY = 1.15;
+      p.squashAngle = liveAng;
+      p.squashX = next.isMega ? 0.72 : 0.80;
+      p.squashY = next.isMega ? 1.30 : 1.20;
       state.spitTimer = next.interval || CONFIG.weightDamage.rapidInterval;
+      // 最后一发刚喷完 → 进入「歇」段（0.2 秒后再吸）
+      if (state.spitQueue.length === 0) {
+        enterSpitRest();
+      }
     }
   }
 
@@ -6384,24 +6651,30 @@
       if (m.y < minY + m.radius) { m.y = minY + m.radius; m.vy = Math.abs(m.vy) * 0.5; }
       if (m.y > maxY - m.radius) { m.y = maxY - m.radius; m.vy = -Math.abs(m.vy) * 0.5; }
 
-      // 撞主角：正在被吸或贴嘴等时不伤人；被吸过停吸后 1 秒内碰人不伤、轻轻弹开；从没被吸过或过期照常撞伤
+      // 撞主角：正在被吸或贴嘴等时不伤人；喷/歇气浪护身或被吸过保护期内碰人不伤、弹开；其余照常撞伤
       if (!m.beingPulled && m.pickupDelay <= 0) {
         var mdToP = dist(p.x, p.y, m.x, m.y);
-        if (m.safeTimer > 0) {
+        var guardBounce = isSpitGuardActive();
+        if (guardBounce || m.safeTimer > 0) {
           if (mdToP < p.radius + m.radius + 2) {
             var pushAng = mdToP > 0.01 ? Math.atan2(m.y - p.y, m.x - p.x) : ((m.uid % 12) * (Math.PI / 6));
-            var sepD = p.radius + m.radius + 3;
+            var sepD = p.radius + m.radius + (guardBounce ? 5 : 3);
             m.x = clamp(p.x + Math.cos(pushAng) * sepD, minX + m.radius, maxX - m.radius);
             m.y = clamp(p.y + Math.sin(pushAng) * sepD, minY + m.radius, maxY - m.radius);
-            m.vx = Math.cos(pushAng) * 165;
-            m.vy = Math.sin(pushAng) * 165;
+            var pushSpd = guardBounce ? 195 : 165;
+            m.vx = Math.cos(pushAng) * pushSpd;
+            m.vy = Math.sin(pushAng) * pushSpd;
             m.wanderAngle = pushAng;
             m.aiTimer = Math.max(m.aiTimer, 0.35);
             m.squashX = 1.16;
             m.squashY = 0.86;
             if (m.bounceVfxCooldown <= 0) {
-              m.bounceVfxCooldown = 0.25;
-              addRing(m.x, m.y, m.radius * 0.7, m.radius + 11, '#38BDF8', 0.18, 2);
+              m.bounceVfxCooldown = 0.22;
+              if (guardBounce) {
+                spawnSpitGuardPuff(p.x + Math.cos(pushAng) * (p.radius + 4), p.y + Math.sin(pushAng) * (p.radius + 4), pushAng, 14);
+              } else {
+                addRing(m.x, m.y, m.radius * 0.7, m.radius + 11, '#38BDF8', 0.18, 2);
+              }
             }
           }
         } else if (mdToP < p.radius + m.radius - 4) {
@@ -6445,7 +6718,7 @@
       if (!lb || lb.weight <= 0 || lb.weight >= maxW) continue;
       if (lb.pickupDelay > 0) continue; // 刚掉下来还不能捡的不吃
       if (lb.beingPulled) continue;     // 正往主角身上飞的不吃
-      if (p.inhaling && dist(p.x, p.y, lb.x, lb.y) <= limbR + lb.radius) continue; // 本帧刚解延迟且已在主角吸回圈内，留给主角抢回
+      if (state.mode === 'playing' && !state.bossSwallowAnim && dist(p.x, p.y, lb.x, lb.y) <= limbR + lb.radius) continue; // 本帧刚解延迟且已在主角吸回圈内（含憋/歇期），留给主角抢回
       var ld = dist(b.x, b.y, lb.x, lb.y);
       if (ld <= eatR && ld < bestD) {
         bestD = ld;
@@ -6754,7 +7027,8 @@
       } else {
         var minSep = p.radius + b.radius + 2;
         if (bdToP < minSep) {
-          if (bdToP < p.radius + b.radius + 0.5) {
+          var bossGuard = isSpitGuardActive();
+          if (!bossGuard && bdToP < p.radius + b.radius + 0.5) {
             hitPlayer(
               b.x, b.y,
               CONFIG.player.hitLossMonster,
@@ -6784,6 +7058,9 @@
             b.bounceAwayTimer = 0.26;
             b.squashX = 1.18;
             b.squashY = 0.84;
+            if (bossGuard) {
+              spawnSpitGuardPuff(p.x + Math.cos(pushAng) * (p.radius + 5), p.y + Math.sin(pushAng) * (p.radius + 5), pushAng, 17);
+            }
             addRing((p.x + b.x) * 0.5, (p.y + b.y) * 0.5, 6, 26, '#F59E0B', 0.2, 3);
           }
         }
@@ -7155,9 +7432,10 @@
         continue;
       }
 
-      // 撞到主角：只有前半边且装得下才吞；被吸过停吸后 1 秒内碰人不伤、轻轻弹开；背后或满肚照样打中主角
+      // 撞到主角：只有「吸」段、前半边且装得下才吞；喷/歇期间气浪弹开不伤人；其余照常撞伤
       var epD = dist(p.x, p.y, ep.x, ep.y);
-      var canSwallow = p.inhaling && state.phase === 'combat' && isInFrontHalfOfPlayer(ep.x, ep.y) && !isBellyFullOrLocked() && (p.bellyWeight + ep.weight <= p.bellyMax + 0.001);
+      var canSwallow = canInhaleFood() && isInFrontHalfOfPlayer(ep.x, ep.y) && !isBellyFullOrLocked() && (p.bellyWeight + ep.weight <= p.bellyMax + 0.001);
+      var epGuard = isSpitGuardActive();
       if (epD < p.radius + ep.radius - 2 && canSwallow) {
         var epLogName = (ep.monsterId && CONFIG.monsters[ep.monsterId]) ? (CONFIG.monsters[ep.monsterId].name + '敌弹') : 'BOSS敌弹';
         if (addToBelly({
@@ -7168,18 +7446,23 @@
           removeFromArray(state.enemyProjs, ep);
           state.stats.enemyProjSwallowed++;
         }
-      } else if (ep.safeTimer > 0) {
+      } else if (epGuard || ep.safeTimer > 0) {
         if (epD < p.radius + ep.radius + 2) {
           var outAng = epD > 0.01 ? Math.atan2(ep.y - p.y, ep.x - p.x) : ((ep.uid % 12) * (Math.PI / 6));
-          var sepD = p.radius + ep.radius + 3;
+          var sepD = p.radius + ep.radius + (epGuard ? 5 : 3);
           ep.x = clamp(p.x + Math.cos(outAng) * sepD, minX + ep.radius, maxX - ep.radius);
           ep.y = clamp(p.y + Math.sin(outAng) * sepD, minY + ep.radius, maxY - ep.radius);
-          ep.vx = Math.cos(outAng) * 165;
-          ep.vy = Math.sin(outAng) * 165;
-          ep.life = Math.min(ep.life, 0.9);
+          var epSpd = epGuard ? 215 : 165;
+          ep.vx = Math.cos(outAng) * epSpd;
+          ep.vy = Math.sin(outAng) * epSpd;
+          ep.life = Math.min(ep.life, 0.85);
           if (ep.bounceVfxCooldown <= 0) {
-            ep.bounceVfxCooldown = 0.25;
-            addRing(ep.x, ep.y, ep.radius * 0.7, ep.radius + 10, '#38BDF8', 0.16, 2);
+            ep.bounceVfxCooldown = 0.22;
+            if (epGuard) {
+              spawnSpitGuardPuff(p.x + Math.cos(outAng) * (p.radius + 3), p.y + Math.sin(outAng) * (p.radius + 3), outAng, 12);
+            } else {
+              addRing(ep.x, ep.y, ep.radius * 0.7, ep.radius + 10, '#38BDF8', 0.16, 2);
+            }
           }
         }
       } else if (!ep.beingPulled && epD < p.radius + ep.radius - 2) {
@@ -7258,6 +7541,25 @@
       var fx = state.bossEatFx[be];
       fx.timer += dt;
       if (fx.timer >= fx.duration) state.bossEatFx.splice(be, 1);
+    }
+    for (var ss = state.slimeSplashes.length - 1; ss >= 0; ss--) {
+      var sp = state.slimeSplashes[ss];
+      sp.age += dt;
+      if (sp.age >= sp.flyDur + sp.splashDur) state.slimeSplashes.splice(ss, 1);
+    }
+    for (var he = state.hitEffects.length - 1; he >= 0; he--) {
+      state.hitEffects[he].life -= dt;
+      if (state.hitEffects[he].life <= 0) state.hitEffects.splice(he, 1);
+    }
+    if (state.spitGuardPuffs) {
+      for (var gp = state.spitGuardPuffs.length - 1; gp >= 0; gp--) {
+        state.spitGuardPuffs[gp].life -= dt;
+        if (state.spitGuardPuffs[gp].life <= 0) state.spitGuardPuffs.splice(gp, 1);
+      }
+    }
+    for (var ke = state.killEffects.length - 1; ke >= 0; ke--) {
+      state.killEffects[ke].life -= dt;
+      if (state.killEffects[ke].life <= 0) state.killEffects.splice(ke, 1);
     }
   }
 
@@ -7444,13 +7746,7 @@
     drawAimSightline();
     drawFieldPickups();
 
-    // 2. 主角喷射物与技能特效（画在角色与敌弹下方，绝不遮盖主角、敌人和敌弹）
-    drawPlayerProjs();
-    drawBeams();
-    drawLightnings();
-    drawRings();
-
-    // 3. 角色与可交互实体层（始终清晰浮在技能之上；掉地上的零件画在 BOSS 之上防被遮挡）
+    // 2. 角色与实体层（怪、BOSS、零件、主角机身）
     drawMonsters();
     drawBoss();
     drawBossEatFx();
@@ -7458,7 +7754,22 @@
     drawPlayer();
     drawBossSwallowAnim();
 
-    // 4. 瞄准准星与敌弹层（敌弹永远置顶，不会被任何招式盖住）
+    // 3. 主角喷吐、弹幕与受击/击杀演出层（浮在怪之上，一眼看出从主角喷出并打中谁；不遮挡主角标签和敌弹）
+    drawPlayerSpitBurst();
+    drawSlimeSplashes();
+    drawPlayerProjs();
+    drawBeams();
+    drawLightnings();
+    drawRings();
+    drawSpitGuardPuffs();
+    drawHitEffects();
+    drawKillEffects();
+    drawBossFaceOverlay();
+
+    // 4. 贴身胶囊、瞄准准星与敌弹层（主角标签和敌弹永远置顶清晰可读）
+    if (!state.bossSwallowAnim) {
+      drawPlayerBodyBadges(state.player);
+    }
     drawTargetReticle();
     drawEnemyProjs();
     drawParticles();
@@ -7544,7 +7855,7 @@
 
   function drawSlimeRibbons() {
     if (!state.slimeRibbons || state.slimeRibbons.length === 0) return;
-    // 按 ribbonId 分组批量路径绘制：荧光柠绿双股螺旋黏液带（与亮紫圆形冒泡毒潭 slime_pool 彻底区分，零暗黑描边）
+    // 按 ribbonId 分组绘制：刚喷出的黏液最亮荧光酸绿 + 强白晕，旧黏液随寿命明显变淡变柔
     var groups = {};
     var groupOrder = [];
     for (var i = 0; i < state.slimeRibbons.length; i++) {
@@ -7563,70 +7874,81 @@
       var arr = groups[groupOrder[g]];
       if (!arr || arr.length === 0) continue;
       var head = arr[arr.length - 1];
-      var alpha = clamp(head.life / Math.min(0.8, head.maxLife), 0.15, 1);
-      var rad = head.radius;
-      ctx.globalAlpha = alpha;
+      var lifeFrac = clamp(head.life / Math.max(0.1, head.maxLife), 0, 1);
+      // 非线性新鲜度曲线：刚喷(lifeFrac 1.0->0.80)极亮荧光绿，旧黏液明显褪淡但仍可辨有效区域(0.24->0.44)
+      var freshBoost = clamp((lifeFrac - 0.78) / 0.22, 0, 1);
+      var baseAlpha = 0.24 + Math.pow(lifeFrac, 2.0) * 0.76;
+      var rad = head.radius * (0.94 + freshBoost * 0.16);
 
       if (arr.length === 1) {
-        // 站着不动：脚下只有一摊酸液柠绿螺旋小圈（亮白外光晕 + 酸绿体 + 螺旋双环）
         var n0 = arr[0];
-        ctx.fillStyle = 'rgba(132, 204, 22, 0.34)';
+        ctx.globalAlpha = baseAlpha;
+        ctx.fillStyle = freshBoost > 0.2 ? 'rgba(163, 230, 53, 0.72)' : 'rgba(132, 204, 22, 0.36)';
         ctx.beginPath();
         ctx.arc(n0.x, n0.y, rad, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = freshBoost > 0.2 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = freshBoost > 0.2 ? 6.0 : 3.4;
         ctx.stroke();
-        ctx.strokeStyle = '#65A30D';
+        ctx.strokeStyle = freshBoost > 0.2 ? '#65A30D' : '#84CC16';
         ctx.lineWidth = 2.6;
         ctx.stroke();
-        ctx.strokeStyle = '#ECFCCB';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(n0.x, n0.y, rad * 0.52, state.elapsed * 3, state.elapsed * 3 + Math.PI * 1.4);
-        ctx.stroke();
+        if (freshBoost > 0.1) {
+          ctx.strokeStyle = '#F7FEE7';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(n0.x, n0.y, rad * 0.54, state.elapsed * 4, state.elapsed * 4 + Math.PI * 1.4);
+          ctx.stroke();
+        }
       } else {
-        // 边走边留：连续蜿蜒的荧光柠绿黏液带 + 亮白光晕包边 + 交织双股螺旋亮线
         ctx.beginPath();
         ctx.moveTo(arr[0].x, arr[0].y);
         for (var k = 1; k < arr.length; k++) {
           ctx.lineTo(arr[k].x, arr[k].y);
         }
-        // 1. 亮白光晕外边
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.lineWidth = rad * 1.95;
-        ctx.stroke();
-        // 2. 荧光柠绿半透明粘液主带
-        ctx.strokeStyle = 'rgba(132, 204, 22, 0.72)';
-        ctx.lineWidth = rad * 1.56;
-        ctx.stroke();
-        // 3. 中央酸液青柠亮脊
-        ctx.strokeStyle = '#BEF264';
-        ctx.lineWidth = rad * 0.56;
+        // 1. 外光晕（新鲜时纯白粗亮晕，旧的淡成轻边）
+        ctx.globalAlpha = baseAlpha * (0.45 + freshBoost * 0.55);
+        ctx.strokeStyle = freshBoost > 0.15 ? '#FFFFFF' : 'rgba(247, 254, 231, 0.78)';
+        ctx.lineWidth = rad * (1.72 + freshBoost * 0.34);
         ctx.stroke();
 
-        // 4. 双股螺旋交织亮白纹路（极简逐段连线，一眼看出是「螺旋弹链」而非圆形毒潭）
-        for (var strand = 0; strand < 2; strand++) {
-          var sSign = strand === 0 ? 1 : -1;
-          ctx.beginPath();
-          for (var s = 0; s < arr.length; s++) {
-            var cur = arr[s];
-            var nxt = arr[Math.min(arr.length - 1, s + 1)];
-            var prv = arr[Math.max(0, s - 1)];
-            var tx = nxt.x - prv.x;
-            var ty = nxt.y - prv.y;
-            var tl = Math.sqrt(tx * tx + ty * ty) || 1;
-            var nx = -ty / tl;
-            var ny = tx / tl;
-            var wave = Math.sin(cur.phase + state.elapsed * 5 + (strand === 1 ? Math.PI : 0)) * (rad * 0.52) * sSign;
-            var px = cur.x + nx * wave;
-            var py = cur.y + ny * wave;
-            if (s === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+        // 2. 黏液主带（刚喷荧光柠绿，旧的褪成柔淡草绿）
+        ctx.globalAlpha = baseAlpha;
+        ctx.strokeStyle = freshBoost > 0.15 ? '#84CC16' : 'rgba(132, 204, 22, 0.62)';
+        ctx.lineWidth = rad * (1.42 + freshBoost * 0.22);
+        ctx.stroke();
+
+        // 3. 中央高光亮脊（新鲜最耀眼，旧的明显淡下去）
+        ctx.globalAlpha = baseAlpha * (0.35 + freshBoost * 0.65);
+        ctx.strokeStyle = freshBoost > 0.2 ? '#ECFCCB' : '#BEF264';
+        ctx.lineWidth = rad * (0.44 + freshBoost * 0.26);
+        ctx.stroke();
+
+        // 4. 螺旋亮纹（旧黏液淡隐，新黏液锐利醒目）
+        if (lifeFrac > 0.30) {
+          ctx.globalAlpha = clamp((lifeFrac - 0.30) / 0.70, 0, 1) * (0.55 + freshBoost * 0.45);
+          for (var strand = 0; strand < 2; strand++) {
+            var sSign = strand === 0 ? 1 : -1;
+            ctx.beginPath();
+            for (var s = 0; s < arr.length; s++) {
+              var cur = arr[s];
+              var nxt = arr[Math.min(arr.length - 1, s + 1)];
+              var prv = arr[Math.max(0, s - 1)];
+              var tx = nxt.x - prv.x;
+              var ty = nxt.y - prv.y;
+              var tl = Math.sqrt(tx * tx + ty * ty) || 1;
+              var nx = -ty / tl;
+              var ny = tx / tl;
+              var wave = Math.sin(cur.phase + state.elapsed * 5 + (strand === 1 ? Math.PI : 0)) * (rad * 0.50) * sSign;
+              var px = cur.x + nx * wave;
+              var py = cur.y + ny * wave;
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = strand === 0 ? '#FFFFFF' : '#4D7C0F';
+            ctx.lineWidth = strand === 0 ? (2.2 + freshBoost * 1.2) : 1.9;
+            ctx.stroke();
           }
-          ctx.strokeStyle = strand === 0 ? '#FFFFFF' : '#4D7C0F';
-          ctx.lineWidth = strand === 0 ? 2.6 : 2.0;
-          ctx.stroke();
         }
       }
     }
@@ -8019,13 +8341,18 @@
       ctx.lineWidth = m.hitFlash > 0 ? 4.2 : (!canSuck ? 4.4 : (m.isBig ? 3.8 : 2.6));
       drawMonsterShape(def, m.radius, m.wobblePhase);
 
-      // 受击闪亮改用半透明白光覆层，保留原色与轮廓
+      // 受击闪亮：保留原色与轮廓，同时用粗亮白+本次招式色外圈明确标出「正被这一口打中」
       if (m.hitFlash > 0) {
         ctx.save();
-        ctx.globalAlpha = 0.36;
+        ctx.strokeStyle = m.hitColor || '#FACC15';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, m.radius + 5.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.52;
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(0, 0, m.radius * 0.85, 0, Math.PI * 2);
+        ctx.arc(0, 0, m.radius * 0.92, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -8591,10 +8918,153 @@
     }
   }
 
+  function drawBossFace(b) {
+    var eyeR = Math.max(5.2, b.radius * (b.isEating ? 0.19 : 0.165));
+    var eyeY = b.isEating ? (-b.radius * 0.32) : (-b.radius * 0.16);
+    var isWindup = (b.aiState === 'windup');
+
+    // 双眼（加细深色外框，连发受击时也保持高对比度）
+    ctx.fillStyle = isWindup ? '#FEF08A' : '#FFFFFF';
+    ctx.strokeStyle = '#1F2937';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(-b.radius * 0.34, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(b.radius * 0.34, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    var pupR = Math.max(2.6, b.radius * (isWindup ? 0.095 : 0.085));
+    var pupDx = isWindup ? Math.cos(b.chargeAngle) * (eyeR * 0.25) : 0;
+    var pupDy = isWindup ? Math.sin(b.chargeAngle) * (eyeR * 0.25) : 1;
+    ctx.fillStyle = isWindup ? '#991B1B' : '#1F2937';
+    ctx.beginPath();
+    ctx.arc(-b.radius * 0.34 + pupDx, eyeY + pupDy, pupR, 0, Math.PI * 2);
+    ctx.arc(b.radius * 0.34 + pupDx, eyeY + pupDy, pupR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 冲撞蓄力：鲜明下压怒眉，一眼看出马上要冲撞
+    if (isWindup) {
+      ctx.strokeStyle = '#1F2937';
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-b.radius * 0.56, eyeY - eyeR - 3);
+      ctx.lineTo(-b.radius * 0.14, eyeY - eyeR * 0.45);
+      ctx.moveTo(b.radius * 0.56, eyeY - eyeR - 3);
+      ctx.lineTo(b.radius * 0.14, eyeY - eyeR * 0.45);
+      ctx.stroke();
+    }
+
+    if (b.isEating) {
+      var chomp = 0.82 + 0.18 * Math.sin(state.elapsed * 20);
+      var mw = b.radius * 1.24;
+      var mh = b.radius * 0.72 * chomp;
+      var my = b.radius * 0.24;
+      ctx.fillStyle = '#2B0410';
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 2.6;
+      drawRoundRect(-mw * 0.5, my - mh * 0.5, mw, mh, mh * 0.42);
+      ctx.fill();
+      ctx.stroke();
+      // 上下亮白锯齿牙
+      ctx.fillStyle = '#FFFFFF';
+      for (var ti = -2; ti <= 2; ti++) {
+        var tx = ti * (mw * 0.17);
+        ctx.beginPath();
+        ctx.moveTo(tx - 4.5, my - mh * 0.46);
+        ctx.lineTo(tx, my - mh * 0.12);
+        ctx.lineTo(tx + 4.5, my - mh * 0.46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(tx - 4.5, my + mh * 0.46);
+        ctx.lineTo(tx, my + mh * 0.14);
+        ctx.lineTo(tx + 4.5, my + mh * 0.46);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (isWindup) {
+      // 冲撞蓄力咬牙嘴
+      var wmw = b.radius * 0.76;
+      var wmh = Math.max(9, b.radius * 0.24);
+      var wmy = b.radius * 0.24;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#2B0410';
+      ctx.lineWidth = 2.4;
+      drawRoundRect(-wmw * 0.5, wmy - wmh * 0.5, wmw, wmh, wmh * 0.4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#2B0410';
+      ctx.lineWidth = 1.6;
+      for (var wi = -2; wi <= 2; wi++) {
+        var wx = wi * (wmw * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(wx, wmy - wmh * 0.48);
+        ctx.lineTo(wx, wmy + wmh * 0.48);
+        ctx.stroke();
+      }
+    } else {
+      // 平时凶萌嘴 + 两颗小尖牙（任何时候都能清楚看到嘴）
+      var nmw = b.radius * 0.62;
+      var nmh = Math.max(7, b.radius * 0.18);
+      var nmy = b.radius * 0.22;
+      ctx.fillStyle = '#2B0410';
+      ctx.strokeStyle = '#4C0519';
+      ctx.lineWidth = 1.8;
+      drawRoundRect(-nmw * 0.5, nmy - nmh * 0.5, nmw, nmh, nmh * 0.45);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(-nmw * 0.30, nmy - nmh * 0.42);
+      ctx.lineTo(-nmw * 0.18, nmy + nmh * 0.26);
+      ctx.lineTo(-nmw * 0.06, nmy - nmh * 0.42);
+      ctx.moveTo(nmw * 0.06, nmy - nmh * 0.42);
+      ctx.lineTo(nmw * 0.18, nmy + nmh * 0.26);
+      ctx.lineTo(nmw * 0.30, nmy - nmh * 0.42);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawBossFaceOverlay() {
+    var b = state.boss;
+    if (!b || state.bossSwallowAnim) return;
+    var jx = b._renderJx || 0;
+    ctx.save();
+    ctx.translate(b.x + jx, b.y);
+    ctx.scale(b.squashX, b.squashY);
+    drawBossFace(b);
+    ctx.restore();
+    // 冲撞蓄力时在身体外沿叠一个清晰方向尖头，即使连发正打在身上也一眼看出冲撞预备与方向
+    if (b.aiState === 'windup') {
+      var tipDist = b.radius + 16 + Math.sin(state.elapsed * 28) * 3;
+      ctx.save();
+      ctx.translate(b.x + Math.cos(b.chargeAngle) * tipDist, b.y + Math.sin(b.chargeAngle) * tipDist);
+      ctx.rotate(b.chargeAngle);
+      ctx.fillStyle = '#FEF08A';
+      ctx.strokeStyle = '#B91C1C';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-7, -8);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-7, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function drawBoss() {
     var b = state.boss;
     if (!b) return;
-    var jx = b.jitter > 0 ? (Math.random() - 0.5) * 8 : 0;
+    var jx = b.jitter > 0 ? Math.sin(state.elapsed * 95) * 3.5 : 0;
+    b._renderJx = jx;
     var canEat = canEntityBeSuckedNow(b);
 
     // 抢吃中：画 150 半径的红色吸入预警圈 + 向心气流，一眼看出正在抢吃
@@ -8689,7 +9159,11 @@
 
     if (b.hitFlash > 0) {
       ctx.save();
-      ctx.globalAlpha = 0.34;
+      ctx.strokeStyle = b.hitColor || '#FEF08A';
+      ctx.lineWidth = 5.5;
+      drawRoundRect(-b.radius - 6, -b.radius * 0.92 - 6, (b.radius + 6) * 2, (b.radius * 0.92 + 6) * 2, b.radius * 0.4);
+      ctx.stroke();
+      ctx.globalAlpha = 0.24;
       ctx.fillStyle = '#FFFFFF';
       drawRoundRect(-b.radius + 4, -b.radius * 0.92 + 4, b.radius * 2 - 8, b.radius * 1.84 - 8, b.radius * 0.3);
       ctx.fill();
@@ -8719,49 +9193,8 @@
     ctx.fill();
     ctx.stroke();
 
-    // 凶萌表情（张嘴抢吃时睁大眼 + 张开超大锯齿大嘴！）
-    var eyeR = Math.max(5, b.radius * (b.isEating ? 0.19 : 0.16));
-    var eyeY = b.isEating ? (-b.radius * 0.32) : (-b.radius * 0.16);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(-b.radius * 0.34, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.arc(b.radius * 0.34, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1F2937';
-    ctx.beginPath();
-    ctx.arc(-b.radius * 0.34, eyeY + 1, Math.max(2.6, b.radius * 0.085), 0, Math.PI * 2);
-    ctx.arc(b.radius * 0.34, eyeY + 1, Math.max(2.6, b.radius * 0.085), 0, Math.PI * 2);
-    ctx.fill();
-
-    if (b.isEating) {
-      var chomp = 0.82 + 0.18 * Math.sin(state.elapsed * 20);
-      var mw = b.radius * 1.24;
-      var mh = b.radius * 0.72 * chomp;
-      var my = b.radius * 0.24;
-      ctx.fillStyle = '#2B0410';
-      ctx.strokeStyle = '#FEF08A';
-      ctx.lineWidth = 2.6;
-      drawRoundRect(-mw * 0.5, my - mh * 0.5, mw, mh, mh * 0.42);
-      ctx.fill();
-      ctx.stroke();
-      // 上下亮白锯齿牙
-      ctx.fillStyle = '#FFFFFF';
-      for (var ti = -2; ti <= 2; ti++) {
-        var tx = ti * (mw * 0.17);
-        ctx.beginPath();
-        ctx.moveTo(tx - 4.5, my - mh * 0.46);
-        ctx.lineTo(tx, my - mh * 0.12);
-        ctx.lineTo(tx + 4.5, my - mh * 0.46);
-        ctx.closePath();
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(tx - 4.5, my + mh * 0.46);
-        ctx.lineTo(tx, my + mh * 0.14);
-        ctx.lineTo(tx + 4.5, my + mh * 0.46);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
+    // 凶萌表情（平时 / 张嘴抢吃 / 冲撞蓄力）
+    drawBossFace(b);
 
     // 裂纹（越轻裂纹越多）
     var lostRatio = 1 - b.weight / b.maxWeight;
@@ -8830,8 +9263,8 @@
 
   function drawInhaleRing() {
     var p = state.player;
-    if (!p.inhaling || state.mode !== 'playing' || state.phase !== 'combat' || state.bossSwallowAnim) return;
-    var isFull = isBellyFullOrLocked();
+    // 只在「吸」段画吸气扇形；憋、喷、歇三段立刻收掉扇形，四段界限一眼分明
+    if (!canInhaleFood()) return;
     var range = CONFIG.player.inhaleRange;
     var halfA = CONFIG.player.inhaleHalfAngle;
     var fa = p.facingAngle;
@@ -8840,7 +9273,7 @@
     ctx.translate(p.x, p.y);
 
     // 嘴前面左右各 50°、130 远扇形吸气区（背后留空，盲区一目了然）
-    ctx.fillStyle = isFull ? 'rgba(245, 158, 11, 0.10)' : 'rgba(14, 165, 233, 0.11)';
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.12)';
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, range, fa - halfA, fa + halfA);
@@ -8848,7 +9281,7 @@
     ctx.fill();
 
     // 扇形外弧与两条边界线
-    ctx.strokeStyle = isFull ? 'rgba(234, 88, 12, 0.55)' : 'rgba(14, 165, 233, 0.56)';
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.58)';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(Math.cos(fa - halfA) * (p.radius + 4), Math.sin(fa - halfA) * (p.radius + 4));
@@ -8858,43 +9291,39 @@
     ctx.stroke();
 
     // 扇形内 5 条向嘴部收缩的气流线
-    if (!isFull) {
-      ctx.strokeStyle = 'rgba(13, 148, 136, 0.50)';
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      for (var i = 0; i < 5; i++) {
-        var frac = (i / 4) * 2 - 1; // -1..1
-        var a = fa + frac * (halfA * 0.82);
-        var phase = (state.elapsed * 3.0 + i * 0.21) % 1;
-        var rOuter = range * (0.94 - phase * 0.65);
-        var rInner = Math.max(p.radius + 10, rOuter - 24);
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
-        ctx.lineTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
-        ctx.stroke();
-      }
+    ctx.strokeStyle = 'rgba(13, 148, 136, 0.52)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 5; i++) {
+      var frac = (i / 4) * 2 - 1; // -1..1
+      var a = fa + frac * (halfA * 0.82);
+      var phase = (state.elapsed * 3.0 + i * 0.21) % 1;
+      var rOuter = range * (0.94 - phase * 0.65);
+      var rInner = Math.max(p.radius + 10, rOuter - 24);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
+      ctx.lineTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
+      ctx.stroke();
     }
     ctx.restore();
 
     // 正在往过拉的最多 3 个怪/杂物，画极简细青引流线
-    if (!isFull) {
-      ctx.strokeStyle = 'rgba(14, 165, 233, 0.38)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (var mi = 0; mi < state.monsters.length; mi++) {
-        var m = state.monsters[mi];
-        if (!m.beingPulled) continue;
-        ctx.moveTo(m.x, m.y);
-        ctx.lineTo(p.x, p.y);
-      }
-      for (var pi = 0; pi < state.props.length; pi++) {
-        var pr = state.props[pi];
-        if (!pr.beingPulled) continue;
-        ctx.moveTo(pr.x, pr.y);
-        ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var mi = 0; mi < state.monsters.length; mi++) {
+      var m = state.monsters[mi];
+      if (!m.beingPulled) continue;
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(p.x, p.y);
     }
+    for (var pi = 0; pi < state.props.length; pi++) {
+      var pr = state.props[pi];
+      if (!pr.beingPulled) continue;
+      ctx.moveTo(pr.x, pr.y);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
   }
 
   function computeRayToWall(sx, sy, ang) {
@@ -8976,24 +9405,23 @@
       return;
     }
 
-    // 2. 辣椒：短短一截近炸火球范围（近处最烫最浓，末端虚线截断）
+    // 2. 辣椒：短短一截近炸火球范围（不用每帧创建渐变，两层纯色更亮也更快）
     if (shapeId === 'chili') {
       var chM = getShapePreviewMetrics('chili', isMega, isSameCombo);
       var reach = startOff + chM.reach;
-      var halfW = isMega ? 28 : 20;
+      var halfW = isMega ? 30 : 22;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(ang);
-      var grad = ctx.createLinearGradient(startOff, 0, reach, 0);
-      grad.addColorStop(0, isImminent ? 'rgba(239, 68, 68, 0.40)' : 'rgba(255, 71, 87, 0.30)');
-      grad.addColorStop(0.55, 'rgba(249, 115, 22, 0.22)');
-      grad.addColorStop(1, 'rgba(251, 146, 60, 0.08)');
-      ctx.fillStyle = grad;
+      ctx.fillStyle = isImminent ? 'rgba(239, 68, 68, 0.26)' : 'rgba(255, 71, 87, 0.18)';
       drawRoundRect(startOff, -halfW, reach - startOff, halfW * 2, halfW);
       ctx.fill();
+      ctx.fillStyle = isImminent ? 'rgba(249, 115, 22, 0.30)' : 'rgba(249, 115, 22, 0.20)';
+      drawRoundRect(startOff, -halfW * 0.78, (reach - startOff) * 0.56, halfW * 1.56, halfW * 0.78);
+      ctx.fill();
       // 亮白外描边 + 烈焰虚线轮廓
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
-      ctx.lineWidth = 4.6;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 4.8;
       ctx.beginPath();
       ctx.moveTo(startOff, -halfW);
       ctx.lineTo(reach - halfW * 0.4, -halfW);
@@ -9001,7 +9429,7 @@
       ctx.lineTo(startOff, halfW);
       ctx.stroke();
       ctx.strokeStyle = isImminent ? '#DC2626' : '#FF4757';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.8;
       ctx.setLineDash([8, 6]);
       ctx.lineDashOffset = -state.elapsed * 44;
       ctx.stroke();
@@ -9166,12 +9594,41 @@
       return;
     }
 
-    // 6. 史莱姆：脚下荧光柠绿螺旋圈 + 身后延伸的蜿蜒黏液拖尾预告
+    // 6. 史莱姆：朝目标吐团方向提示 + 脚下荧光柠绿螺旋圈 + 身后黏液拖尾预告
     if (shapeId === 'slime') {
       var slM = getShapePreviewMetrics('slime', isMega, isSameCombo);
       var backAng = p.facingAngle + Math.PI;
       ctx.save();
       ctx.translate(p.x, p.y);
+      // 朝目标吐出一大团的落点与方向预告
+      ctx.save();
+      ctx.rotate(ang);
+      var spitLen = isMega ? 132 : 104;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(startOff, 0);
+      ctx.lineTo(spitLen, 0);
+      ctx.stroke();
+      ctx.strokeStyle = isImminent ? '#65A30D' : '#84CC16';
+      ctx.lineWidth = 3.6;
+      ctx.setLineDash([9, 6]);
+      ctx.lineDashOffset = -state.elapsed * 52;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = isImminent ? 'rgba(163, 230, 53, 0.34)' : 'rgba(132, 204, 22, 0.22)';
+      ctx.beginPath();
+      ctx.arc(spitLen, 0, isMega ? 26 : 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.strokeStyle = '#65A30D';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
       // 脚下起手黏液范围圆
       ctx.fillStyle = isImminent ? 'rgba(132, 204, 22, 0.24)' : 'rgba(132, 204, 22, 0.15)';
       ctx.beginPath();
@@ -9260,42 +9717,135 @@
     var p = state.player;
     var invuln = p.invulnTimer > 0;
     var blink = invuln && Math.floor(p.invulnTimer * 18) % 2 === 0;
-    var jx = p.jitterTimer > 0 ? (Math.random() - 0.5) * 7 : 0;
-    var isFull = isBellyFullOrLocked();
+    var isHolding = (state.phase === 'combat' && p.spitState === 'hold');
+    var isResting = (state.phase === 'combat' && p.spitState === 'rest');
+    var isSpittingFx = (state.phase === 'combat' && (p.spitState === 'spit' || p.spitFxTimer > 0));
+    var isFull = isBellyFullOrLocked() || isHolding;
     var isEmpty = p.bellyWeight <= 0;
+    var fillRatio = hasGiantInBelly() ? 1 : clamp(p.bellyWeight / Math.max(1, p.bellyMax), 0, 1);
+    var holdDur = Math.max(0.05, p.holdDuration || CONFIG.player.spitHoldDuration);
+    var holdProg = isHolding ? clamp(1 - (p.holdTimer / holdDur), 0, 1) : 0;
+    var restDur = Math.max(0.05, CONFIG.player.spitRestDuration);
+    var restProg = isResting ? clamp(1 - (p.restTimer / restDur), 0, 1) : 0;
+
+    // 憋气时主角明显鼓起来（大招更鼓）+ 蓄压微震；喷出瞬间泄压收缩
+    var recipe = getBellyRecipe();
+    var isMegaHold = isHolding && recipe.isSingleBig;
+    var chargeScale = 1;
+    if (isHolding) {
+      chargeScale = 1.15 + holdProg * (isMegaHold ? 0.25 : 0.19);
+    } else if (p.spitFxTimer > 0) {
+      var fxFrac = clamp(p.spitFxTimer / Math.max(0.05, p.spitFxDuration || 0.24), 0, 1);
+      chargeScale = 1 - fxFrac * 0.08;
+    } else if (isResting) {
+      chargeScale = 0.94 + restProg * 0.06;
+    }
     var r = p.radius;
+    var visualR = r * chargeScale;
     var parts = p.parts || {};
 
-    ctx.save();
-    ctx.translate(p.x + jx, p.y);
+    var holdShake = isHolding ? (1.4 + holdProg * 2.4) : 0;
+    var jx = (p.jitterTimer > 0 ? (Math.random() - 0.5) * 7 : 0) + (holdShake > 0 ? Math.sin(state.elapsed * 58) * holdShake : 0);
+    var jy = holdShake > 0 ? Math.cos(state.elapsed * 64) * holdShake : 0;
+    var drawX = p.x + (p.recoilX || 0) + jx;
+    var drawY = p.y + (p.recoilY || 0) + jy;
 
-    // 挨打保护期绝不变半透明，改用外围亮金/纯白保护脉冲环，保证最危急时刻机身依然 100% 清晰可见
+    var chargeShapeId = recipe.shapeId || p.bodyShape;
+    var chargeCol = chargeShapeId
+      ? (chargeShapeId === 'slime' ? '#84CC16' : CONFIG.monsters[chargeShapeId].color)
+      : '#F59E0B';
+
+    ctx.save();
+    ctx.translate(drawX, drawY);
+
+    // 挨打保护期外围亮金/纯白保护脉冲环
     if (invuln) {
       ctx.strokeStyle = blink ? '#FFFFFF' : '#FACC15';
       ctx.lineWidth = 3.6;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 11, 0, Math.PI * 2);
+      ctx.arc(0, 0, visualR + 12, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // 脚下友方专属定位环（实线纯白+钴蓝/琥珀双环，任何混战画面一眼锁定主角）
+    // 憋气蓄压特效：向心紧缩蓄力环 + 4 条聚气线（不看文字一眼看出「正在憋劲马上喷」）
+    if (isHolding) {
+      var shrinkR = visualR + 28 * (1 - holdProg) + 4;
+      ctx.save();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = holdProg > 0.65 ? '#E11D48' : chargeCol;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4 条向内压缩的聚气亮线
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 3.2;
+      for (var ci = 0; ci < 4; ci++) {
+        var ca = ci * Math.PI * 0.5 + state.elapsed * 3.5;
+        var r1 = shrinkR + 7;
+        var r2 = Math.max(visualR + 3, shrinkR - 11);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ca) * r1, Math.sin(ca) * r1);
+        ctx.lineTo(Math.cos(ca) * r2, Math.sin(ca) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 脚下友方定位环（实线纯白 + 主题/状态双环，憋气变炽橙红，歇气变柔灰蓝）
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.lineWidth = 5.5;
     ctx.beginPath();
-    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.arc(0, 0, visualR + 6, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = isEmpty && state.mode === 'playing' ? '#F59E0B' : '#2563EB';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = isHolding ? '#E11D48' : (isResting ? '#94A3B8' : (isEmpty && state.mode === 'playing' ? '#F59E0B' : '#2563EB'));
+    ctx.lineWidth = isHolding ? 3.6 : 2.8;
     ctx.beginPath();
-    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.arc(0, 0, visualR + 6, 0, Math.PI * 2);
     ctx.stroke();
 
+    // 喷/歇气浪护身：紧贴身周的 3 段极淡余气弧（动静小，不抢前面喷出去的东西）
+    if (isSpitGuardActive()) {
+      var guardFade = isResting ? clamp(1 - restProg * 0.85, 0.18, 1) : 0.88;
+      var guardR = visualR + 9.5 + (isResting ? restProg * 3 : 0);
+      var guardSpin = state.elapsed * 4.5;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.55 * guardFade;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3.2;
+      for (var gi = 0; gi < 3; gi++) {
+        var ga = guardSpin + gi * (Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, guardR, ga, ga + 0.85);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.65 * guardFade;
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 1.6;
+      for (var gj = 0; gj < 3; gj++) {
+        var gb = guardSpin + gj * (Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, guardR, gb, gb + 0.85);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 机身缩放（包含憋气膨胀 chargeScale 与喷出/受击挤压）
+    ctx.save();
     ctx.rotate(p.squashAngle);
-    ctx.scale(p.squashX, p.squashY);
+    ctx.scale(p.squashX * chargeScale, p.squashY * chargeScale);
     ctx.rotate(-p.squashAngle);
 
-    // 整台白蓝圆胖小机甲朝向面向/吸取方向 facingAngle（面向哪就一直吸哪）
+    // 整台白蓝圆胖小机甲朝向面向/吸取方向 facingAngle（走路与吸方向绝不受喷射影响）
     ctx.rotate(p.facingAngle);
     ctx.strokeStyle = '#0F172A';
     ctx.lineWidth = 2.8;
@@ -9332,13 +9882,12 @@
       ctx.fillRect(-r * 1.12, -r * 0.22, r * 0.16, r * 0.44);
     }
 
-    // 3. 双臂 + 机械钳爪（leftArm / rightArm）
-    var armReach = p.inhaling ? 3.5 : 0;
+    // 3. 双臂 + 机械钳爪（吸段前探，憋段抱紧机身，歇段放松）
+    var armReach = canInhaleFood() ? 3.5 : (isHolding ? -2.5 : -1.0);
     if (parts.leftArm) {
       ctx.fillStyle = '#2563EB';
       drawRoundRect(r * 0.05 + armReach, -r * 1.24, r * 0.74, r * 0.38, 4);
       ctx.fill(); ctx.stroke();
-      // 瓷白机械爪
       ctx.fillStyle = '#F8FAFC';
       ctx.beginPath();
       ctx.moveTo(r * 0.76 + armReach, -r * 1.26);
@@ -9380,26 +9929,50 @@
       ctx.fill(); ctx.stroke();
     }
 
-    // 5. 圆胖瓷白机身主壳（高明度亮白，在彩色和灰度下都与所有深/彩怪一眼拉开！）
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#0F172A';
-    ctx.lineWidth = 3.2;
+    // 5. 圆胖瓷白机身主壳（憋气时微泛暖白高光）
+    ctx.fillStyle = isHolding ? '#FFFBEB' : '#FFFFFF';
+    ctx.strokeStyle = isHolding ? '#B91C1C' : '#0F172A';
+    ctx.lineWidth = isHolding ? 3.6 : 3.2;
     drawRoundRect(-r * 0.90, -r * 0.86, r * 1.78, r * 1.72, r * 0.44);
     ctx.fill();
     ctx.stroke();
 
-    // 6. 透明大肚罐（看得见吞进去什么怪，装越满越鼓，每口咽下亮闪一下，满肚亮金/玫红呼吸框提示）
+    // 6. 透明大肚罐（不看文字一眼看出几成满：罐身随填充涨大 + 内部实时充盈色 + 外圈 360° 贴身能量弧）
     var swallowBoost = p.swallowPulse > 0 ? (p.swallowPulse / 0.18) * 0.08 : 0;
-    var tankR = r * (0.48 + 0.14 * clamp(p.bellyWeight / p.bellyMax, 0, 1) + swallowBoost);
-    ctx.fillStyle = p.swallowPulse > 0.06 ? '#F0F9FF' : '#E0F2FE';
-    ctx.strokeStyle = isFull ? (Math.floor(state.elapsed * 10) % 2 === 0 ? '#E11D48' : '#F59E0B') : (p.swallowPulse > 0 ? '#14B8A6' : '#0F172A');
-    ctx.lineWidth = isFull ? 3.2 : (p.swallowPulse > 0 ? 2.8 : 2.2);
+    var tankR = r * (0.42 + 0.23 * fillRatio + swallowBoost + (isHolding ? 0.06 * holdProg : 0));
+    var tankCx = -r * 0.08;
+    ctx.fillStyle = '#E2E8F0';
     ctx.beginPath();
-    ctx.arc(-r * 0.08, 0, tankR, 0, Math.PI * 2);
+    ctx.arc(tankCx, 0, tankR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
 
-    // 肚罐里吞进去的怪色块泡泡（最后吞的那只怪标亮白外圈，一眼看出当前生效效果是谁）
+    // 罐内随填充度涨高的实心充盈色块（反旋转到世界坐标系，让液位始终从下往上直观上升）
+    if (fillRatio > 0.001) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(tankCx, 0, tankR - 1, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.translate(tankCx, 0);
+      ctx.rotate(-p.facingAngle);
+      var liqTop = tankR - fillRatio * (tankR * 2);
+      var liqCol = isHolding
+        ? (holdProg > 0.65 ? '#F43F5E' : chargeCol)
+        : (fillRatio >= 0.8 ? '#F97316' : (fillRatio >= 0.5 ? '#F59E0B' : '#0EA5E9'));
+      ctx.fillStyle = liqCol;
+      ctx.fillRect(-tankR - 2, liqTop, tankR * 2 + 4, tankR * 2 + 4);
+      // 液面高亮白线（一眼标出当前几成满）
+      if (fillRatio < 0.98) {
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-tankR, liqTop);
+        ctx.lineTo(tankR, liqTop);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 肚罐里吞进去的怪色块泡泡（最后吞的那只标亮白圈）
     if (p.belly.length > 0) {
       var lastMonIdx = -1;
       for (var li = p.belly.length - 1; li >= 0; li--) {
@@ -9412,49 +9985,68 @@
         var item = p.belly[bIdx];
         var isLastMon = (bIdx === lastMonIdx);
         var ba = (i / Math.max(1, showN)) * Math.PI * 2 + state.elapsed * 2.4;
-        var br = isLastMon ? tankR * 0.25 : tankR * 0.44;
-        var dotR = isLastMon ? Math.max(4.5, tankR * 0.42) : Math.max(3.2, tankR * 0.30);
+        var br = isLastMon ? tankR * 0.22 : tankR * 0.44;
+        var dotR = isLastMon ? Math.max(4.5, tankR * 0.38) : Math.max(3.0, tankR * 0.26);
         ctx.fillStyle = item.color || '#D4A373';
         ctx.beginPath();
-        ctx.arc(-r * 0.08 + Math.cos(ba) * br, Math.sin(ba) * br, dotR, 0, Math.PI * 2);
+        ctx.arc(tankCx + Math.cos(ba) * br, Math.sin(ba) * br, dotR, 0, Math.PI * 2);
         ctx.fill();
-        if (isLastMon) {
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-        }
+        ctx.strokeStyle = isLastMon ? '#FFFFFF' : 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = isLastMon ? 2.0 : 1.1;
+        ctx.stroke();
       }
     }
+
+    // 肚罐外圈 360° 贴身满度进度环（紧贴肚罐，0->100% 顺时针填满，不靠顶栏也能秒读几成满）
+    ctx.strokeStyle = isHolding ? '#FFFFFF' : '#0F172A';
+    ctx.lineWidth = isHolding ? 3.2 : 2.2;
+    ctx.beginPath();
+    ctx.arc(tankCx, 0, tankR, 0, Math.PI * 2);
+    ctx.stroke();
+    if (fillRatio > 0.001) {
+      ctx.save();
+      ctx.translate(tankCx, 0);
+      ctx.rotate(-p.facingAngle);
+      ctx.strokeStyle = isHolding ? '#FEF08A' : (fillRatio >= 0.8 ? '#EF4444' : '#38BDF8');
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, tankR + 2.4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * fillRatio);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 玻璃罐高光弧
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(-r * 0.08, 0, tankR * 0.72, -2.4, -1.2);
+    ctx.arc(tankCx, 0, tankR * 0.72, -2.4, -1.2);
     ctx.stroke();
 
-    // 7. 机甲前脸深蓝护目镜 + 金属吸喷喇叭口
+    // 7. 机甲前脸深蓝护目镜 + 吸气喇叭嘴
     ctx.fillStyle = '#0F172A';
     ctx.strokeStyle = '#0F172A';
     ctx.lineWidth = 2;
     drawRoundRect(r * 0.36, -r * 0.56, r * 0.34, r * 1.12, 4);
     ctx.fill(); ctx.stroke();
 
-    // 亮青机械双目
-    ctx.fillStyle = isFull ? '#34D399' : '#38BDF8';
+    // 亮青/憋气炽红/歇气柔灰机械双目
+    ctx.fillStyle = isHolding ? '#FEF08A' : (isResting ? '#94A3B8' : '#38BDF8');
     ctx.beginPath();
-    ctx.arc(r * 0.54, -r * 0.28, 3.1, 0, Math.PI * 2);
-    ctx.arc(r * 0.54, r * 0.28, 3.1, 0, Math.PI * 2);
+    ctx.arc(r * 0.54, -r * 0.28, isHolding ? 3.6 : 3.0, 0, Math.PI * 2);
+    ctx.arc(r * 0.54, r * 0.28, isHolding ? 3.6 : 3.0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 前端吸喷金属喇叭嘴（瞄准方向一目了然）
-    var nozzleW = (p.inhaling && !isFull) ? r * 0.44 : r * 0.28;
-    ctx.fillStyle = isFull ? '#2563EB' : '#E0F2FE';
+    // 前端吸气金属喇叭嘴（吸段张大亮青，憋段紧闭鼓起，歇段收窄暗灰）
+    var nozzleW = canInhaleFood() ? r * 0.46 : (isHolding ? r * 0.24 : r * 0.22);
+    var nozzleLen = canInhaleFood() ? r * 1.10 : (isHolding ? r * 0.92 : r * 0.94);
+    ctx.fillStyle = canInhaleFood() ? '#E0F2FE' : (isHolding ? '#FCA5A5' : '#CBD5E1');
     ctx.strokeStyle = '#0F172A';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(r * 0.68, -nozzleW * 0.6);
-    ctx.lineTo(r * 1.08, -nozzleW);
-    ctx.lineTo(r * 1.08, nozzleW);
+    ctx.lineTo(nozzleLen, -nozzleW);
+    ctx.lineTo(nozzleLen, nozzleW);
     ctx.lineTo(r * 0.68, nozzleW * 0.6);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
@@ -9467,9 +10059,9 @@
       ctx.moveTo(-r * 0.45, -r * 0.74);
       ctx.lineTo(-r * 0.92, -r * 1.18);
       ctx.stroke();
-      ctx.fillStyle = '#38BDF8';
+      ctx.fillStyle = isHolding ? '#F43F5E' : '#38BDF8';
       ctx.beginPath();
-      ctx.arc(-r * 0.92, -r * 1.18, 4.2, 0, Math.PI * 2);
+      ctx.arc(-r * 0.92, -r * 1.18, isHolding ? 5.2 : 4.2, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
     }
     if (parts.rightLight) {
@@ -9483,42 +10075,189 @@
       ctx.arc(r * 0.48, r * 0.72, 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore(); // 结束 facingAngle 机身绘制
 
-    ctx.restore();
-
-    // 满了即将自动喷时，机甲周围短暂亮脉冲环
-    if (state.phase === 'combat' && isFull && (p.fullSpitTimer >= 0 || p.fullAlertTimer > 0)) {
+    // 9. 独立朝向喷射方向的高压炮口/充能嘴（彻底解决「面对左走、往右喷时看不出往哪喷」！）
+    if (isHolding) {
       ctx.save();
-      var steamPulse = Math.sin(state.elapsed * 16) * 0.5 + 0.5;
-      ctx.strokeStyle = steamPulse > 0.5 ? 'rgba(244, 63, 94, 0.88)' : 'rgba(245, 158, 11, 0.92)';
+      ctx.rotate(p.aimAngle);
+      var muzzleOff = visualR + 3;
+      // 高压炮口基座
+      ctx.fillStyle = '#0F172A';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(muzzleOff - 6, -9);
+      ctx.lineTo(muzzleOff + 11, -13);
+      ctx.lineTo(muzzleOff + 11, 13);
+      ctx.lineTo(muzzleOff - 6, 9);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // 炮口蓄压大能量核（越临近喷出越亮越大）
+      var orbR = 7 + holdProg * (isMegaHold ? 11 : 8);
+      ctx.fillStyle = chargeCol;
+      ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, r + 9.5 + steamPulse * 3, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(muzzleOff + 12, 0, orbR, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(muzzleOff + 12, 0, orbR * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      // 醒目指向喷射方向的亮箭头
+      var arrX = muzzleOff + 18 + orbR + holdProg * 6;
+      ctx.fillStyle = '#FEF08A';
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(arrX + 11, 0);
+      ctx.lineTo(arrX - 2, -8);
+      ctx.lineTo(arrX - 2, 8);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (isSpittingFx) {
+      // 喷出瞬间在喷射方向画张开的喷口（面向与喷向不同时一眼看出从这里喷出去）
+      ctx.save();
+      ctx.rotate(p.spitDirAngle);
+      var sOff = visualR + 2;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sOff - 5, -10);
+      ctx.lineTo(sOff + 12, -15);
+      ctx.lineTo(sOff + 12, 15);
+      ctx.lineTo(sOff - 5, 10);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
-    // 贴身 HUD（画在主角上方与下方，绝不出框、不被挡）：身上形状 + 最后吃的怪 + 还剩几件零件
-    drawPlayerBodyBadges(p, r, isFull);
+    // 10. 歇气段（rest 0.3s）：3 颗柔和呼气小汽泡往上飘散（无文字，一眼看出在歇一口气）
+    if (isResting && !isSpittingFx) {
+      ctx.save();
+      var puffAlpha = clamp(1 - restProg * 0.85, 0.15, 0.9);
+      ctx.globalAlpha = puffAlpha;
+      for (var pf = 0; pf < 3; pf++) {
+        var px = (pf - 1) * 11 + Math.sin(restProg * 6 + pf) * 3;
+        var py = -visualR - 6 - restProg * 18 - (pf === 1 ? 5 : 0);
+        var pr = (pf === 1 ? 5.2 : 3.8) * (1 - restProg * 0.35);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
   }
 
-  function drawPlayerBodyBadges(p, r, isFull) {
+  function drawPlayerSpitBurst() {
+    var p = state.player;
+    if (state.mode !== 'playing' || state.phase !== 'combat' || state.bossSwallowAnim) return;
+    if (p.spitFxTimer <= 0) return;
+
+    var fxFrac = clamp(p.spitFxTimer / Math.max(0.05, p.spitFxDuration || 0.24), 0, 1);
+    var ang = p.spitDirAngle;
+    var isMega = !!p.spitIsMega;
+    var shapeId = p.spitShapeId;
+    var col = shapeId
+      ? (shapeId === 'slime' ? '#84CC16' : CONFIG.monsters[shapeId].color)
+      : '#F59E0B';
+    var ox = p.x + (p.recoilX || 0);
+    var oy = p.y + (p.recoilY || 0);
+    var startR = p.radius + 6;
+    var coneLen = (isMega ? 102 : 76) * (0.48 + 0.52 * (1 - fxFrac * 0.30));
+    var coneHalfW = (isMega ? 42 : 30) * (0.58 + 0.42 * fxFrac);
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(ang);
+    ctx.globalAlpha = clamp(fxFrac * 1.15, 0, 0.96);
+
+    // 1. 喷口爆发锥形吐息流（把主角和喷出去的招式牢牢连在一起）
+    ctx.beginPath();
+    ctx.moveTo(startR - 2, -6);
+    ctx.lineTo(startR + coneLen, -coneHalfW);
+    ctx.quadraticCurveTo(startR + coneLen + 14, 0, startR + coneLen, coneHalfW);
+    ctx.lineTo(startR - 2, 6);
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4.5;
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. 纯白高亮内核喷射锥
+    ctx.beginPath();
+    ctx.moveTo(startR, -3.5);
+    ctx.lineTo(startR + coneLen * 0.72, -coneHalfW * 0.48);
+    ctx.lineTo(startR + coneLen * 0.85, 0);
+    ctx.lineTo(startR + coneLen * 0.72, coneHalfW * 0.48);
+    ctx.lineTo(startR, 3.5);
+    ctx.closePath();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    // 3. 喷口前方外推冲击弧（清晰标出使劲往哪喷）
+    var arcX = startR + 18 + (1 - fxFrac) * (isMega ? 46 : 32);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = isMega ? 7 : 5.5;
+    ctx.beginPath();
+    ctx.arc(arcX - 18, 0, coneHalfW * 0.95, -0.78, 0.78);
+    ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = isMega ? 3.5 : 2.8;
+    ctx.stroke();
+
+    // 4. 后坐力反方向三条短速线（一眼看出主角被顶了一下）
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3.2;
+    for (var rl = -1; rl <= 1; rl++) {
+      var ly = rl * 11;
+      var rx1 = -(p.radius + 8);
+      var rx2 = -(p.radius + 20 + fxFrac * (isMega ? 16 : 10));
+      ctx.beginPath();
+      ctx.moveTo(rx1, ly);
+      ctx.lineTo(rx2, ly);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPlayerBodyBadges(p) {
     var wt = CONFIG.wallThickness;
     var W = CONFIG.roomWidth;
     var H = CONFIG.roomHeight;
     var recipe = getBellyRecipe();
     var shapeDef = p.bodyShape ? CONFIG.monsters[p.bodyShape] : null;
+    var isHolding = (state.phase === 'combat' && p.spitState === 'hold');
+    var visualR = p.radius * (isHolding ? 1.32 : 1.04);
+    var activeSpitAng = isHolding ? p.aimAngle : (p.spitFxTimer > 0 ? p.spitDirAngle : null);
+    var shootingUp = (activeSpitAng !== null && Math.sin(activeSpitAng) < -0.45);
+    var badgeShiftX = shootingUp ? (Math.cos(activeSpitAng) >= 0 ? -24 : 24) : 0;
 
-    // 1. 贴身主胶囊：身上形状 + 最后吃的怪（效果）
-    var topY = p.y - r - 17;
-    var botY = p.y + r + 15;
-    if (topY < wt + 12) {
-      topY = p.y + r + 15;
-      botY = topY + 17;
-    }
-    if (botY > H - wt - 11) {
-      botY = p.y - r - 15;
-      topY = botY - 17;
+    // 上下双胶囊严格保持 >= 20px 安全间距，绝不压主角、绝不互相重叠；朝上喷时微侧让出喷口通道
+    var topY = p.y - visualR - 19;
+    var botY = p.y + visualR + 18;
+    if (topY < wt + 11) {
+      topY = botY + 20;
+      if (topY > H - wt - 11) {
+        topY = H - wt - 11;
+        botY = topY - 20;
+      }
+    } else if (botY > H - wt - 11) {
+      botY = topY - 20;
+      if (botY < wt + 11) {
+        botY = wt + 11;
+        topY = botY + 20;
+      }
     }
 
     ctx.save();
@@ -9554,11 +10293,10 @@
       var w1 = Math.max(36, ctx.measureText(shapeTxt).width + 10);
       var w2 = Math.max(30, ctx.measureText(effTxt).width + 10);
       var totalW = w1 + w2 + 3;
-      var cx = clamp(p.x, wt + totalW * 0.5 + 4, W - wt - totalW * 0.5 - 4);
+      var cx = clamp(p.x + badgeShiftX, wt + totalW * 0.5 + 4, W - wt - totalW * 0.5 - 4);
       var leftX = cx - totalW * 0.5;
       var bh = 16;
 
-      // 左段：常驻形状
       drawRoundRect(leftX, topY - bh * 0.5, w1, bh, 7);
       ctx.fillStyle = shapeDef.color;
       ctx.strokeStyle = '#FFFFFF';
@@ -9568,7 +10306,6 @@
       ctx.fillStyle = '#FFFFFF';
       ctx.fillText(shapeTxt, leftX + w1 * 0.5, topY + 0.5);
 
-      // 右段：最后吃的怪定效果
       var rightX = leftX + w1 + 3;
       drawRoundRect(rightX, topY - bh * 0.5, w2, bh, 7);
       ctx.fillStyle = effColor;
@@ -9580,19 +10317,12 @@
       ctx.fillText(effTxt, rightX + w2 * 0.5, topY + 0.5);
     }
 
-    // 2. 贴身副胶囊：还剩几件零件 + 肚量简标
+    // 贴身副胶囊仅保留零件数（肚子满到几成直接看主角大肚罐，去掉多余「肚/满!喷」小字）
     var partsTxt = '件' + p.bodyWeight + '/' + p.maxBodyWeight;
-    var bellyTxt = (state.phase === 'combat' && isFull)
-      ? '满!喷'
-      : ('肚' + round1(p.bellyWeight) + '/' + p.bellyMax);
-    var pw1 = Math.max(38, ctx.measureText(partsTxt).width + 10);
-    var pw2 = Math.max(38, ctx.measureText(bellyTxt).width + 10);
-    var pTotalW = pw1 + pw2 + 3;
-    var pcx = clamp(p.x, wt + pTotalW * 0.5 + 4, W - wt - pTotalW * 0.5 - 4);
-    var pLeftX = pcx - pTotalW * 0.5;
+    var pw1 = Math.max(42, ctx.measureText(partsTxt).width + 12);
+    var pcx = clamp(p.x, wt + pw1 * 0.5 + 4, W - wt - pw1 * 0.5 - 4);
+    var pLeftX = pcx - pw1 * 0.5;
     var pbh = 15;
-
-    // 零件数胶囊（满件青绿，中度暖橙，危险深红）
     var partBg = p.bodyWeight <= 3 ? '#DC2626' : (p.bodyWeight <= 6 ? '#D97706' : '#0F766E');
     drawRoundRect(pLeftX, botY - pbh * 0.5, pw1, pbh, 7);
     ctx.fillStyle = partBg;
@@ -9602,18 +10332,6 @@
     ctx.stroke();
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(partsTxt, pLeftX + pw1 * 0.5, botY + 0.5);
-
-    // 肚量胶囊
-    var bellyBg = (state.phase === 'combat' && isFull) ? '#E11D48' : (p.bellyWeight > 0 ? '#2563EB' : '#475569');
-    var pRightX = pLeftX + pw1 + 3;
-    drawRoundRect(pRightX, botY - pbh * 0.5, pw2, pbh, 7);
-    ctx.fillStyle = bellyBg;
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 1.5;
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(bellyTxt, pRightX + pw2 * 0.5, botY + 0.5);
 
     ctx.restore();
   }
@@ -9743,96 +10461,91 @@
     return fallback;
   }
 
-  function drawSnowflakeStar(rad) {
-    // 醒目的六角雪花晶星（深冰蓝底边 + 纯白雪花主枝与晶叉）
-    ctx.lineCap = 'round';
-    for (var pass = 0; pass < 2; pass++) {
-      ctx.strokeStyle = pass === 0 ? '#0284C7' : '#FFFFFF';
-      ctx.lineWidth = pass === 0 ? 4.2 : 2.1;
-      for (var s = 0; s < 3; s++) {
-        var sa = s * Math.PI / 3;
-        var cx = Math.cos(sa) * rad;
-        var cy = Math.sin(sa) * rad;
-        ctx.beginPath();
-        ctx.moveTo(-cx, -cy);
-        ctx.lineTo(cx, cy);
-        // 两端 V 字雪花晶叉
-        var bx = Math.cos(sa) * rad * 0.62;
-        var by = Math.sin(sa) * rad * 0.62;
-        var forkL = rad * 0.34;
-        var a1 = sa + 0.72, a2 = sa - 0.72;
-        ctx.moveTo(bx + Math.cos(a1) * forkL, by + Math.sin(a1) * forkL);
-        ctx.lineTo(bx, by);
-        ctx.lineTo(bx + Math.cos(a2) * forkL, by + Math.sin(a2) * forkL);
-        ctx.moveTo(-bx - Math.cos(a1) * forkL, -by - Math.sin(a1) * forkL);
-        ctx.lineTo(-bx, -by);
-        ctx.lineTo(-bx - Math.cos(a2) * forkL, -by - Math.sin(a2) * forkL);
-        ctx.stroke();
-      }
-    }
-  }
-
-  function drawEffectOverlayOnProj(pr) {
+  function drawEffectOverlayOnProj(pr, visR) {
     var effs = pr.effects || [];
+    var r = visR || pr.radius;
     for (var i = 0; i < effs.length; i++) {
       var ef = effs[i];
-      var r = pr.radius;
       if (ef === 'cactus') {
         // 绿刺外刺芒
         ctx.fillStyle = '#22C55E';
-        ctx.strokeStyle = '#14532D';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.6;
         for (var k = 0; k < 6; k++) {
           var a = (k / 6) * Math.PI * 2;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a - 0.2) * r * 0.85, Math.sin(a - 0.2) * r * 0.85);
-          ctx.lineTo(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7));
-          ctx.lineTo(Math.cos(a + 0.2) * r * 0.85, Math.sin(a + 0.2) * r * 0.85);
+          ctx.moveTo(Math.cos(a - 0.22) * r * 0.9, Math.sin(a - 0.22) * r * 0.9);
+          ctx.lineTo(Math.cos(a) * (r + 9), Math.sin(a) * (r + 9));
+          ctx.lineTo(Math.cos(a + 0.22) * r * 0.9, Math.sin(a + 0.22) * r * 0.9);
           ctx.closePath();
           ctx.fill(); ctx.stroke();
         }
       } else if (ef === 'chili') {
-        // 红橙外焰光晕
+        // 红橙外焰光环 + 亮黄火珠
         ctx.strokeStyle = '#FF5722';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = '#FACC15';
-        ctx.beginPath();
-        ctx.arc(-r * 0.9, 0, Math.max(3.5, r * 0.45), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (ef === 'ice') {
-        // 冰蓝寒霜光环 + 清晰纯白六角雪花晶星（稍微收紧尺寸以保留尖刺轮廓）
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+        ctx.lineWidth = 3.6;
         ctx.beginPath();
         ctx.arc(0, 0, r + 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 2;
         ctx.stroke();
-        drawSnowflakeStar(r + 5.2);
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(-r * 0.92, 0, Math.max(4.2, r * 0.34), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ef === 'ice') {
+        // 环绕外缘的冰蓝寒霜光环 + 3 枚锋利冰晶菱棱（不盖掉火球/锯盘主体本色，绝不变成小雪花！）
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#0284C7';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        for (var ic = 0; ic < 3; ic++) {
+          var ia = ic * (Math.PI * 2 / 3) + state.elapsed * 4.5;
+          var ix = Math.cos(ia) * (r + 5.5);
+          var iy = Math.sin(ia) * (r + 5.5);
+          ctx.save();
+          ctx.translate(ix, iy);
+          ctx.rotate(ia);
+          ctx.fillStyle = '#E0F2FE';
+          ctx.strokeStyle = '#0284C7';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(7, 0);
+          ctx.lineTo(0, -4.2);
+          ctx.lineTo(-5, 0);
+          ctx.lineTo(0, 4.2);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
       } else if (ef === 'saw') {
         // 金色分裂星环
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 4.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5.5, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.strokeStyle = '#F59E0B';
         ctx.lineWidth = 2.6;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
       } else if (ef === 'jelly') {
-        // 高压明黄锯齿电弧（深电蓝描边 + 亮黄折线 Z 字劈出，与雪白冰晶彻底分开）
-        var reach = r + 13;
+        // 高压明黄锯齿电弧（深电蓝描边 + 亮黄折线 Z 字劈出）
+        var reach = r + 14;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         var bolts = [
-          [[-r * 0.5, -r * 0.6], [0, -reach * 0.88], [r * 0.45, -r * 0.55], [reach * 0.95, -reach * 0.72]],
-          [[-r * 0.5, r * 0.6], [0, reach * 0.88], [r * 0.45, r * 0.55], [reach * 0.95, reach * 0.72]]
+          [[-r * 0.45, -r * 0.6], [0, -reach * 0.90], [r * 0.45, -r * 0.55], [reach * 0.96, -reach * 0.72]],
+          [[-r * 0.45, r * 0.6], [0, reach * 0.90], [r * 0.45, r * 0.55], [reach * 0.96, reach * 0.72]]
         ];
         for (var pass = 0; pass < 2; pass++) {
           ctx.strokeStyle = pass === 0 ? '#1D4ED8' : '#FEF08A';
-          ctx.lineWidth = pass === 0 ? 5.2 : 2.5;
+          ctx.lineWidth = pass === 0 ? 5.2 : 2.6;
           for (var b = 0; b < bolts.length; b++) {
             var pts = bolts[b];
             ctx.beginPath();
@@ -9843,27 +10556,309 @@
             ctx.stroke();
           }
         }
-        // 高压电火花节点
         ctx.fillStyle = '#FEF08A';
         ctx.strokeStyle = '#1D4ED8';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(reach * 0.95, -reach * 0.72, 3, 0, Math.PI * 2);
-        ctx.arc(reach * 0.95, reach * 0.72, 3, 0, Math.PI * 2);
+        ctx.arc(reach * 0.96, -reach * 0.72, 3.2, 0, Math.PI * 2);
+        ctx.arc(reach * 0.96, reach * 0.72, 3.2, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
       } else if (ef === 'slime') {
-        // 荧光紫泡泡外圈
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.65)';
+        // 荧光紫毒泡外圈（亮白包边，一眼分清）
+        ctx.strokeStyle = '#A855F7';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.arc(-r * 0.7, -r * 0.7, 4.5, 0, Math.PI * 2);
-        ctx.arc(r * 0.6, r * 0.7, 4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#C084FC';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(-r * 0.78, -r * 0.75, 5.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(r * 0.68, r * 0.75, 4.6, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
       }
     }
   }
 
+  function drawSlimeSplashes() {
+    if (!state.slimeSplashes || state.slimeSplashes.length === 0) return;
+    ctx.save();
+    for (var i = 0; i < state.slimeSplashes.length; i++) {
+      var sp = state.slimeSplashes[i];
+      if (sp.age < sp.flyDur) {
+        var t = clamp(sp.age / sp.flyDur, 0, 1);
+        var ease = 1 - Math.pow(1 - t, 2);
+        var x = sp.sx + (sp.ex - sp.sx) * ease;
+        var y = sp.sy + (sp.ey - sp.sy) * ease;
+        var r = sp.radius * (0.86 + Math.sin(t * Math.PI) * 0.30);
+
+        // 从主角嘴口连到大黏液团的荧光拉丝尾迹
+        var tailX = sp.sx + (x - sp.sx) * Math.max(0, ease - 0.55);
+        var tailY = sp.sy + (y - sp.sy) * Math.max(0, ease - 0.55);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
+        ctx.lineWidth = r * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.strokeStyle = '#84CC16';
+        ctx.lineWidth = r * 0.44;
+        ctx.stroke();
+
+        // 飞行中的超大荧光柠绿黏液团（比小怪大得多，一眼看见从嘴里吐出去！）
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(sp.angle);
+        ctx.scale(1.26, 0.86);
+
+        ctx.fillStyle = '#84CC16';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = '#4D7C0F';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#BEF264';
+        ctx.beginPath();
+        ctx.arc(r * 0.14, -r * 0.08, r * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(r * 0.30, -r * 0.24, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 伴飞小液滴
+        ctx.fillStyle = '#A3E635';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(-r * 1.08, -r * 0.46, r * 0.28, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-r * 0.96, r * 0.52, r * 0.24, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        if (sp.isMega) {
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (sp.effects && sp.effects.length > 0) {
+          ctx.save();
+          ctx.translate(x, y);
+          drawEffectOverlayOnProj({ effects: sp.effects, radius: r }, r);
+          ctx.restore();
+        }
+      } else {
+        // 到达目标点“啪”地炸散成大团荧光绿飞溅星爆
+        var st = clamp((sp.age - sp.flyDur) / sp.splashDur, 0, 1);
+        var alpha = 1 - st;
+        var blastR = sp.radius * (1.1 + st * 1.15);
+        ctx.save();
+        ctx.translate(sp.ex, sp.ey);
+        ctx.globalAlpha = alpha;
+
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.48)';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6 * (1 - st * 0.4);
+        ctx.beginPath();
+        ctx.arc(0, 0, blastR, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = '#65A30D';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 8 颗向外飞溅的荧光柠绿大液滴
+        for (var d = 0; d < 8; d++) {
+          var da = (d / 8) * Math.PI * 2 + sp.angle;
+          var dr = blastR * (0.65 + 0.65 * st);
+          var dropr = (sp.isMega ? 9.5 : 7.2) * (1 - st * 0.45);
+          ctx.fillStyle = d % 2 === 0 ? '#A3E635' : '#ECFCCB';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(da) * dr, Math.sin(da) * dr, dropr, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSpitGuardPuffs() {
+    if (!state.spitGuardPuffs || state.spitGuardPuffs.length === 0) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (var i = 0; i < state.spitGuardPuffs.length; i++) {
+      var pf = state.spitGuardPuffs[i];
+      var t = 1 - clamp(pf.life / Math.max(0.01, pf.maxLife), 0, 1);
+      var alpha = clamp(1 - t, 0, 1);
+      var r = pf.r * (0.75 + t * 0.65);
+      var pushOut = t * 8;
+      ctx.save();
+      ctx.translate(pf.x + Math.cos(pf.ang) * pushOut, pf.y + Math.sin(pf.ang) * pushOut);
+      ctx.rotate(pf.ang);
+      ctx.globalAlpha = alpha * 0.82;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3.8 * (1 - t * 0.45);
+      ctx.beginPath();
+      ctx.arc(-r * 0.35, 0, r, -0.82, 0.82);
+      ctx.stroke();
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 2.0 * (1 - t * 0.4);
+      ctx.beginPath();
+      ctx.arc(-r * 0.35, 0, r, -0.82, 0.82);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawHitEffects() {
+    if (!state.hitEffects || state.hitEffects.length === 0) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (var i = 0; i < state.hitEffects.length; i++) {
+      var he = state.hitEffects[i];
+      var t = 1 - clamp(he.life / Math.max(0.01, he.maxLife), 0, 1);
+      var alpha = clamp(1 - t * 0.9, 0, 1);
+      var r = he.r * (0.72 + t * (he.onBoss ? 0.38 : 0.58));
+
+      ctx.save();
+      ctx.translate(he.x, he.y);
+      ctx.rotate(he.ang);
+      ctx.globalAlpha = alpha;
+
+      // 1. 沿受击方向的月牙冲击弧
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = he.onBoss ? (he.heavy ? 5.0 : 3.8) : (he.heavy ? 7.5 : 5.5);
+      ctx.beginPath();
+      ctx.arc(-r * 0.25, 0, r * 0.85, -0.95, 0.95);
+      ctx.stroke();
+      ctx.strokeStyle = he.color;
+      ctx.lineWidth = he.onBoss ? (he.heavy ? 2.6 : 2.0) : (he.heavy ? 3.8 : 2.8);
+      ctx.stroke();
+
+      // 2. 耀眼高对比四角爆星（深色窄边+招式色主体+纯白高光芯，浅色地砖和冰环上也能一眼跳出来）
+      var starR = r * (1.02 - t * 0.22);
+      ctx.beginPath();
+      for (var k = 0; k < 8; k++) {
+        var a = (k / 8) * Math.PI * 2 + 0.35;
+        var sr = (k % 2 === 0) ? starR : starR * 0.32;
+        if (k === 0) ctx.moveTo(Math.cos(a) * sr, Math.sin(a) * sr);
+        else ctx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+      }
+      ctx.closePath();
+      ctx.fillStyle = he.color;
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = he.onBoss ? 1.8 : 2.6;
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      for (var k2 = 0; k2 < 8; k2++) {
+        var a2 = (k2 / 8) * Math.PI * 2 + 0.35;
+        var sr2 = (k2 % 2 === 0) ? starR * 0.62 : starR * 0.20;
+        if (k2 === 0) ctx.moveTo(Math.cos(a2) * sr2, Math.sin(a2) * sr2);
+        else ctx.lineTo(Math.cos(a2) * sr2, Math.sin(a2) * sr2);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      // 3. 两条受击冲力飞线
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = he.onBoss ? 2.2 : 3;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.3, -r * 0.45);
+      ctx.lineTo(r * 1.15, -r * 0.65);
+      ctx.moveTo(r * 0.3, r * 0.45);
+      ctx.lineTo(r * 1.15, r * 0.65);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawKillEffects() {
+    if (!state.killEffects || state.killEffects.length === 0) return;
+    ctx.save();
+    for (var i = 0; i < state.killEffects.length; i++) {
+      var ke = state.killEffects[i];
+      var t = 1 - clamp(ke.life / Math.max(0.01, ke.maxLife), 0, 1);
+      var alpha = clamp(1 - t, 0, 1);
+      var rad = ke.r * (0.85 + t * 1.45);
+
+      ctx.save();
+      ctx.translate(ke.x, ke.y);
+      ctx.globalAlpha = alpha;
+
+      // 1. 击杀扩散爆裂双环（招式主题色 + 纯白）
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 6.5 * (1 - t * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = ke.accent;
+      ctx.lineWidth = 3.2 * (1 - t * 0.4);
+      ctx.stroke();
+
+      // 2. 沿命中方向飞散的 5 块怪本色大色块碎片（加深边更清晰，明确看出这只怪被这一口打爆了）
+      for (var s = 0; s < 5; s++) {
+        var sa = ke.ang + (s - 2) * 0.52 + (s % 2 === 0 ? 0.12 : -0.12);
+        var distOut = ke.r * (0.45 + t * 1.95);
+        var chunkR = Math.max(5, ke.r * 0.48 * (1 - t * 0.50));
+        ctx.save();
+        ctx.translate(Math.cos(sa) * distOut, Math.sin(sa) * distOut);
+        ctx.rotate(sa + t * 4);
+        ctx.fillStyle = ke.color;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(chunkR, 0);
+        ctx.lineTo(-chunkR * 0.72, -chunkR * 0.78);
+        ctx.lineTo(-chunkR * 0.72, chunkR * 0.78);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. 击杀中心招式色+亮白十字爆闪
+      if (t < 0.70) {
+        var flashR = ke.r * (1.35 - t * 0.85);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = ke.accent;
+        ctx.lineWidth = 7.5;
+        ctx.beginPath();
+        ctx.moveTo(-flashR, 0); ctx.lineTo(flashR, 0);
+        ctx.moveTo(0, -flashR); ctx.lineTo(0, flashR);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawPlayerProjs() {
-    // 仙人掌 + 水母（连锁闪电）：在同批飞行的尖刺之间实时拉出高压明黄电弧网，一眼看出雷电尖刺阵
+    // 仙人掌 + 水母（连锁闪电）：在同批飞行的尖刺之间实时拉出高压明黄电弧网
     var jellySpikesBySpit = {};
     for (var js = 0; js < state.playerProjs.length; js++) {
       var sp0 = state.playerProjs[js];
@@ -9891,7 +10886,7 @@
         var p2x = a1.x + dx * 0.67 - nx * zig, p2y = a1.y + dy * 0.67 - ny * zig;
         for (var pass = 0; pass < 2; pass++) {
           ctx.strokeStyle = pass === 0 ? '#1D4ED8' : '#FEF08A';
-          ctx.lineWidth = pass === 0 ? 5 : 2.4;
+          ctx.lineWidth = pass === 0 ? 5.5 : 2.8;
           ctx.beginPath();
           ctx.moveTo(a1.x, a1.y);
           ctx.lineTo(p1x, p1y);
@@ -9905,21 +10900,25 @@
 
     for (var i = 0; i < state.playerProjs.length; i++) {
       var pr = state.playerProjs[i];
-      var baseCol = pr.shapeId ? CONFIG.monsters[pr.shapeId].color : '#D97706';
+      var baseCol = pr.shapeId ? (pr.shapeId === 'slime' ? '#84CC16' : CONFIG.monsters[pr.shapeId].color) : '#F59E0B';
       var effCol = getEffectAccentColor(pr.effects, baseCol);
 
       // 轨迹线（回旋锯盘）
       if (pr.trailPoints && pr.trailPoints.length > 1) {
         ctx.save();
-        ctx.strokeStyle = pr.sawPhase === 'back' ? '#FEF08A' : effCol;
-        ctx.globalAlpha = pr.sawPhase === 'back' ? 0.68 : 0.48;
-        ctx.lineWidth = pr.sawPhase === 'back' ? 12 : 9;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = pr.isMega ? 24 : 18;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(pr.trailPoints[0].x, pr.trailPoints[0].y);
-        for (var t = 1; t < pr.trailPoints.length; t++) {
-          ctx.lineTo(pr.trailPoints[t].x, pr.trailPoints[t].y);
+        for (var t0 = 1; t0 < pr.trailPoints.length; t0++) {
+          ctx.lineTo(pr.trailPoints[t0].x, pr.trailPoints[t0].y);
         }
+        ctx.stroke();
+        ctx.strokeStyle = pr.sawPhase === 'back' ? '#FEF08A' : '#F59E0B';
+        ctx.globalAlpha = pr.sawPhase === 'back' ? 0.80 : 0.60;
+        ctx.lineWidth = pr.isMega ? 16 : 12;
         ctx.stroke();
         ctx.restore();
       }
@@ -9927,140 +10926,247 @@
       ctx.save();
       ctx.translate(pr.x, pr.y);
 
-      // 回吸魔罐生效标识：可回吸弹药外层淡紫实线光环（不与吸圈虚线混淆）
+      // 回吸魔罐生效标识
       if (state.items.reabsorb > 0 && pr.age >= 0.22) {
-        ctx.strokeStyle = 'rgba(139, 92, 246, 0.62)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.72)';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius + 7, 0, Math.PI * 2);
+        ctx.arc(0, 0, pr.radius + 9, 0, Math.PI * 2);
         ctx.stroke();
       }
 
       if (pr.kind === 'spike') {
-        // 细长尖刺：亮白外晕 + 鲜明色体 + 纯白高光芯（零黑边，灰度下仍与极黑敌弹截然不同）
+        // 仙人掌尖刺阵：大幅放大为荧光翠绿高亮长矛刺 + 后尾光痕（比小怪更长更刺眼）
         ctx.rotate(pr.angle);
-        var len = pr.length || 20;
-        var w = pr.radius || 7;
-        var hasIceEff = pr.effects && pr.effects.indexOf('ice') >= 0;
-        var hasJellyEff = pr.effects && pr.effects.indexOf('jelly') >= 0;
+        var visLen = Math.max(34, (pr.length || 20) * (pr.isMega ? 1.65 : 1.55));
+        var visW = Math.max(12, (pr.radius || 7.5) * (pr.isMega ? 1.55 : 1.48));
+        // 后尾翠绿亮光痕
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.72)';
+        ctx.lineWidth = visW * 0.7;
         ctx.beginPath();
-        ctx.moveTo(len * 0.78, 0);
-        ctx.lineTo(-len * 0.52, -w * 0.78);
-        ctx.lineTo(-len * 0.24, 0);
-        ctx.lineTo(-len * 0.52, w * 0.78);
-        ctx.closePath();
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-        ctx.lineWidth = 4.5;
+        ctx.moveTo(-visLen * 0.45, 0);
+        ctx.lineTo(-visLen * 1.15, 0);
         ctx.stroke();
-        ctx.fillStyle = hasJellyEff ? '#FEF08A' : (hasIceEff ? '#E0F2FE' : effCol);
-        ctx.strokeStyle = hasJellyEff ? '#2563EB' : (hasIceEff ? '#0284C7' : '#16A34A');
-        ctx.lineWidth = 1.8;
+
+        ctx.beginPath();
+        ctx.moveTo(visLen * 0.78, 0);
+        ctx.lineTo(-visLen * 0.52, -visW * 0.78);
+        ctx.lineTo(-visLen * 0.22, 0);
+        ctx.lineTo(-visLen * 0.52, visW * 0.78);
+        ctx.closePath();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.fillStyle = '#22C55E';
+        ctx.strokeStyle = '#15803D';
+        ctx.lineWidth = 2.2;
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.moveTo(len * 0.52, 0);
-        ctx.lineTo(-len * 0.18, -w * 0.34);
-        ctx.lineTo(-len * 0.18, w * 0.34);
+        ctx.moveTo(visLen * 0.52, 0);
+        ctx.lineTo(-visLen * 0.16, -visW * 0.34);
+        ctx.lineTo(-visLen * 0.16, visW * 0.34);
         ctx.closePath();
         ctx.fill();
-        drawEffectOverlayOnProj(pr);
+        drawEffectOverlayOnProj(pr, visW * 0.85);
       } else if (pr.kind === 'orb') {
-        // 爆裂大球：亮白光晕外圈 + 通透炽热大球 + 亮白核心（不压黑边，不闷盖敌人）
-        ctx.globalAlpha = 0.86;
-        ctx.strokeStyle = 'rgba(255,255,255,0.94)';
-        ctx.lineWidth = 5;
+        // 辣椒爆裂火球：超大炽烈红橙火球 + 长三层彗星火尾（保持滚烫火球本色，绝不被冰效果盖成雪花！）
+        var orbR = Math.max(22, pr.radius * (pr.isMega ? 1.32 : 1.35));
+        var tailLen = pr.isMega ? 74 : 52;
+        ctx.save();
+        ctx.rotate(pr.angle);
+        // 1. 三层炽焰彗星长尾（纯色多层，省 CPU 又极亮眼）
+        ctx.fillStyle = 'rgba(255, 71, 87, 0.78)';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+        ctx.moveTo(orbR * 0.2, -orbR * 0.92);
+        ctx.lineTo(-tailLen, 0);
+        ctx.lineTo(orbR * 0.2, orbR * 0.92);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FB923C';
+        ctx.beginPath();
+        ctx.moveTo(orbR * 0.2, -orbR * 0.64);
+        ctx.lineTo(-tailLen * 0.72, 0);
+        ctx.lineTo(orbR * 0.2, orbR * 0.64);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.moveTo(orbR * 0.15, -orbR * 0.36);
+        ctx.lineTo(-tailLen * 0.44, 0);
+        ctx.lineTo(orbR * 0.15, orbR * 0.36);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. 炽红大火球主体（宽纯白外边 + 炽红主球 + 亮橙中层 + 耀眼白黄核心）
+        ctx.beginPath();
+        ctx.arc(0, 0, orbR, 0, Math.PI * 2);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = pr.isMega ? 8 : 6.5;
         ctx.stroke();
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = effCol;
+        ctx.fillStyle = '#FF4757';
+        ctx.strokeStyle = '#B91C1C';
         ctx.lineWidth = 2.4;
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = effCol;
+
+        ctx.fillStyle = '#FB923C';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius * 0.62, 0, Math.PI * 2);
+        ctx.arc(orbR * 0.12, 0, orbR * 0.68, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(orbR * 0.20, 0, orbR * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius * 0.36, 0, Math.PI * 2);
+        ctx.arc(orbR * 0.24, 0, orbR * 0.22, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 1;
-        drawEffectOverlayOnProj(pr);
+
+        if (pr.isMega) {
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, orbR + 9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawEffectOverlayOnProj(pr, orbR);
       } else if (pr.kind === 'saw_disc') {
-        // 旋转 8 齿锯盘：亮白外晕 + 明亮金盘 + 纯白中心孔
-        ctx.globalAlpha = 0.88;
+        // 回旋锯盘：明显大于小怪的炽金大锯盘 + 高速切风亮白弧 + 锐利 8 齿
+        var sawR = Math.max(26, pr.radius * (pr.isMega ? 1.28 : 1.32));
+        ctx.save();
         ctx.rotate(pr.spin);
+        // 高速切风残影弧
+        ctx.strokeStyle = pr.sawPhase === 'back' ? '#FEF08A' : 'rgba(255, 255, 255, 0.90)';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, sawR * 1.18, 0, Math.PI * 0.72);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, sawR * 1.18, Math.PI, Math.PI * 1.72);
+        ctx.stroke();
+
         ctx.beginPath();
         for (var k = 0; k < 16; k++) {
           var a = (k / 16) * Math.PI * 2;
-          var rr = (k % 2 === 0) ? pr.radius * 1.15 : pr.radius * 0.75;
+          var rr = (k % 2 === 0) ? sawR * 1.16 : sawR * 0.74;
           if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
           else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
         }
         ctx.closePath();
-        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-        ctx.lineWidth = 4.6;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6.2;
         ctx.stroke();
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = '#D97706';
-        ctx.lineWidth = 1.8;
+        ctx.fillStyle = pr.sawPhase === 'back' ? '#FACC15' : '#F59E0B';
+        ctx.strokeStyle = '#B45309';
+        ctx.lineWidth = 2.4;
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = effCol;
+
+        ctx.fillStyle = '#FEF3C7';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius * 0.52, 0, Math.PI * 2);
+        ctx.arc(0, 0, sawR * 0.52, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius * 0.28, 0, Math.PI * 2);
+        ctx.arc(0, 0, sawR * 0.28, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 1;
-        drawEffectOverlayOnProj(pr);
+        ctx.restore();
+        if (pr.isMega) {
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, sawR + 9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawEffectOverlayOnProj(pr, sawR);
       } else if (pr.kind === 'crescent') {
-        // 宽幅月牙横扫波：按动态 [sweepMin, sweepMax] 真实画宽，横走扫掠时弧面明显变宽
-        ctx.globalAlpha = 0.84;
+        // 水母宽幅月牙横扫：超高可见度 + 后方水波尾幕 + 耀眼双白弧脊
+        ctx.save();
         ctx.rotate(pr.angle);
         var sMin = typeof pr.sweepMin === 'number' ? pr.sweepMin : -(pr.arcWidth || 64) * 0.5;
         var sMax = typeof pr.sweepMax === 'number' ? pr.sweepMax : (pr.arcWidth || 64) * 0.5;
         var midY = (sMin + sMax) * 0.5;
-        var halfH = Math.max(24, (sMax - sMin) * 0.5);
-        var bulge = Math.min(34, 16 + halfH * 0.24);
+        var halfH = Math.max(28, (sMax - sMin) * 0.5);
+        var bulge = Math.min(40, 20 + halfH * 0.28);
+
+        // 后方半透明推进浪幕（强调向前横扫方向）
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.34)';
         ctx.beginPath();
         ctx.moveTo(-10, sMin);
-        ctx.quadraticCurveTo(bulge, midY, -10, sMax);
-        ctx.quadraticCurveTo(bulge * 0.32, midY, -10, sMin);
+        ctx.quadraticCurveTo(bulge * 0.45, midY, -10, sMax);
+        ctx.lineTo(-38, sMax * 0.88);
+        ctx.quadraticCurveTo(-18, midY, -38, sMin * 0.88);
         ctx.closePath();
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-        ctx.lineWidth = 6.5;
+        ctx.fill();
+
+        // 月牙主弧
+        ctx.beginPath();
+        ctx.moveTo(-12, sMin);
+        ctx.quadraticCurveTo(bulge, midY, -12, sMax);
+        ctx.quadraticCurveTo(bulge * 0.25, midY, -12, sMin);
+        ctx.closePath();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = pr.isMega ? 9.5 : 7.5;
         ctx.lineJoin = 'round';
         ctx.stroke();
-        ctx.fillStyle = baseCol;
-        ctx.strokeStyle = effCol;
+        ctx.fillStyle = '#06B6D4';
+        ctx.strokeStyle = '#0E7490';
         ctx.lineWidth = 2.8;
         ctx.fill(); ctx.stroke();
+
+        // 前缘亮白光脊
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = pr.isMega ? 5.2 : 4.0;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-4, sMin + 6);
-        ctx.quadraticCurveTo(bulge * 0.88, midY, -4, sMax - 6);
+        ctx.moveTo(-3, sMin + 6);
+        ctx.quadraticCurveTo(bulge * 0.88, midY, -3, sMax - 6);
         ctx.stroke();
-        ctx.globalAlpha = 1;
-        drawEffectOverlayOnProj(pr);
+
+        if (pr.isMega) {
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(-16, sMin + 4);
+          ctx.quadraticCurveTo(bulge * 0.58, midY, -16, sMax - 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawEffectOverlayOnProj(pr, Math.min(34, halfH * 0.55));
       } else {
-        // 普通杂物弹 / 冰核 / 酸液凝珠：亮白光环 + 亮色高光芯
+        // 纯杂物弹 / 冰核 / 酸液凝珠：放大亮白厚边 + 暖金尾焰，跟地面碎块一眼分开
+        var pVisR = Math.max(18, pr.radius * 1.45);
+        ctx.save();
+        ctx.rotate(pr.angle || 0);
+        ctx.fillStyle = pr.shapeId === 'slime' ? 'rgba(132, 204, 22, 0.55)' : 'rgba(245, 158, 11, 0.55)';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-        ctx.lineWidth = 4.2;
+        ctx.moveTo(0, -pVisR * 0.72);
+        ctx.lineTo(-pVisR * 2.2, 0);
+        ctx.lineTo(0, pVisR * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, pVisR, 0, Math.PI * 2);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6;
         ctx.stroke();
         ctx.fillStyle = pr.shapeId === 'slime' ? '#84CC16' : '#F59E0B';
-        ctx.strokeStyle = pr.shapeId === 'slime' ? '#D9F99D' : '#FDE68A';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = pr.shapeId === 'slime' ? '#4D7C0F' : '#B45309';
+        ctx.lineWidth = 2.4;
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(0, 0, pr.radius * 0.42, 0, Math.PI * 2);
+        ctx.arc(pVisR * 0.16, 0, pVisR * 0.42, 0, Math.PI * 2);
         ctx.fill();
-        drawEffectOverlayOnProj(pr);
+        ctx.restore();
+        drawEffectOverlayOnProj(pr, pVisR);
       }
       ctx.restore();
     }
@@ -10070,44 +11176,70 @@
     for (var i = 0; i < state.beams.length; i++) {
       var bm = state.beams[i];
       var alpha = clamp(bm.life / bm.maxLife, 0, 1);
-      var effCol = getEffectAccentColor(bm.effects, '#38BDF8');
+      var effCol = getEffectAccentColor(bm.effects, '#0284C7');
 
       ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = clamp(alpha * 1.15, 0, 1);
       ctx.lineCap = 'round';
       for (var s = 0; s < bm.segments.length; s++) {
         var sg = bm.segments[s];
-        var w = (sg.isFork ? bm.width * 0.65 : bm.width) * (0.5 + 0.5 * alpha);
-        // 外光晕
-        ctx.strokeStyle = effCol;
-        ctx.lineWidth = w + 10;
-        ctx.beginPath();
-        ctx.moveTo(sg.x1, sg.y1);
-        ctx.lineTo(sg.x2, sg.y2);
-        ctx.stroke();
-        // 冰蓝主体
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(sg.x1, sg.y1);
-        ctx.lineTo(sg.x2, sg.y2);
-        ctx.stroke();
-        // 纯白高光芯
+        var w = (sg.isFork ? bm.width * 0.72 : bm.width * 1.18) * (0.55 + 0.45 * alpha);
+        // 1. 宽纯白亮边外晕（跟冰块小怪彻底分开）
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(4, w * 0.42);
+        ctx.lineWidth = w + 14;
         ctx.beginPath();
         ctx.moveTo(sg.x1, sg.y1);
         ctx.lineTo(sg.x2, sg.y2);
+        ctx.stroke();
+        // 2. 效果/电光冰蓝外廓
+        ctx.strokeStyle = effCol;
+        ctx.lineWidth = w + 6;
+        ctx.stroke();
+        // 3. 高饱和冰蓝主束
+        ctx.strokeStyle = '#0EA5E9';
+        ctx.lineWidth = w * 0.86;
+        ctx.stroke();
+        // 4. 耀眼纯白中心激光核
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(5.5, w * 0.44);
         ctx.stroke();
 
-        // 沿光束画几个醒目棱镜菱形节点
+        // 起点喷口爆发冰晶星（一眼看出光束是从主角嘴里打出去的）
+        if (s === 0 && !sg.isFork) {
+          var sr = w * 0.92;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#0284C7';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (var k = 0; k < 8; k++) {
+            var ka = (k / 8) * Math.PI * 2 + sg.ang;
+            var kr = (k % 2 === 0) ? sr : sr * 0.42;
+            if (k === 0) ctx.moveTo(sg.x1 + Math.cos(ka) * kr, sg.y1 + Math.sin(ka) * kr);
+            else ctx.lineTo(sg.x1 + Math.cos(ka) * kr, sg.y1 + Math.sin(ka) * kr);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+
+        // 沿光束的方向性菱形推进箭头（明确光束从主角→目标的走向）
         ctx.fillStyle = '#FFFFFF';
-        for (var d = 0.25; d <= 0.8; d += 0.25) {
+        ctx.strokeStyle = '#0284C7';
+        ctx.lineWidth = 2;
+        for (var d = 0.22; d <= 0.82; d += 0.28) {
           var dx = sg.x1 + (sg.x2 - sg.x1) * d;
           var dy = sg.y1 + (sg.y2 - sg.y1) * d;
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.rotate(sg.ang);
+          var aw = w * 0.44;
           ctx.beginPath();
-          ctx.arc(dx, dy, w * 0.36, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(aw * 1.4, 0);
+          ctx.lineTo(-aw * 0.5, -aw * 0.8);
+          ctx.lineTo(-aw * 0.1, 0);
+          ctx.lineTo(-aw * 0.5, aw * 0.8);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
         }
       }
       ctx.restore();
@@ -10374,16 +11506,18 @@
     bellyFillEl.style.width = pct + '%';
 
     var isCompact = window.innerWidth <= 340;
-    var isFull = isBellyFullOrLocked();
+    var isFull = isBellyFullOrLocked() || p.spitState === 'hold';
     var isEmpty = p.bellyWeight <= 0;
     bellyBarEl.classList.toggle('full', isFull);
-    bellyBarEl.classList.toggle('full-pop', isFull && p.fullAlertTimer > 0);
+    bellyBarEl.classList.toggle('full-pop', p.spitState === 'hold');
     bellyBarEl.classList.toggle('empty', isEmpty);
 
-    if (hasGiantInBelly()) {
-      bellyTextEl.textContent = (isCompact ? '肚 ' : '肚量 ') + p.bellyWeight + '/' + p.bellyMax + ' · 大招自动喷';
-    } else if (isFull) {
-      bellyTextEl.textContent = (isCompact ? '肚 ' : '肚量 ') + p.bellyWeight + '/' + p.bellyMax + ' · 满!自动喷';
+    if (p.spitState === 'hold') {
+      bellyTextEl.textContent = (isCompact ? '肚 ' : '肚量 ') + p.bellyWeight + '/' + p.bellyMax + (hasGiantInBelly() ? ' · 大招憋气' : ' · 憋气中');
+    } else if (p.spitState === 'rest') {
+      bellyTextEl.textContent = (isCompact ? '肚 ' : '肚量 ') + p.bellyWeight + '/' + p.bellyMax + ' · 歇口气';
+    } else if (hasGiantInBelly()) {
+      bellyTextEl.textContent = (isCompact ? '肚 ' : '肚量 ') + p.bellyWeight + '/' + p.bellyMax + ' · 大招';
     } else if (isEmpty) {
       bellyTextEl.textContent = (isCompact ? '肚 0/' : '肚量 0/') + p.bellyMax + ' · 空肚';
     } else {
@@ -10868,8 +12002,19 @@
             return { kind: b.kind, monsterId: b.monsterId, weight: b.weight };
           }),
           inhaling: state.player.inhaling,
+          spitState: state.player.spitState,
+          holdTimer: round1(state.player.holdTimer),
+          restTimer: round1(state.player.restTimer),
+          spitFxTimer: round1(state.player.spitFxTimer),
           facingAngle: round1(state.player.facingAngle),
           aimAngle: round1(state.player.aimAngle),
+          spitDirAngle: round1(state.player.spitDirAngle),
+          recoilX: round1(state.player.recoilX),
+          recoilY: round1(state.player.recoilY),
+          lastFullTime: state.player.lastFullTime,
+          lastSpitStartTime: state.player.lastSpitStartTime,
+          lastSpitEndTime: state.player.lastSpitEndTime,
+          lastInhaleResumeTime: state.player.lastInhaleResumeTime,
           fullSpitTimer: round1(state.player.fullSpitTimer),
           sinceLastSwallow: round1(state.player.sinceLastSwallow)
         },
