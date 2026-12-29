@@ -62,6 +62,17 @@
     min-width: 0;
   }
 
+  .hud-row + .hud-row {
+    margin-top: 4px;
+  }
+
+  .stage-group {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+  }
+
   .stage-badge {
     flex-shrink: 0;
     padding: 3px 8px;
@@ -69,7 +80,7 @@
     background: #FFE4C7;
     color: #8A4B16;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     white-space: nowrap;
   }
 
@@ -78,17 +89,37 @@
     color: #B91C3B;
   }
 
+  .stage-badge.snack {
+    background: #CCFBF1;
+    color: #0F766E;
+  }
+
+  .boss-dist-badge {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 9px;
+    background: #F4E6D6;
+    color: #6B4C3B;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .boss-dist-badge.near {
+    background: #FFE4E6;
+    color: #BE123C;
+  }
+
   .belly-wrap {
     flex: 1;
     min-width: 0;
-    margin-left: 6px;
     margin-right: 6px;
   }
 
   .belly-bar {
     position: relative;
-    height: 20px;
-    border-radius: 10px;
+    height: 18px;
+    border-radius: 9px;
     background: #F4E6D6;
     border: 2px solid #E5CEB6;
     overflow: hidden;
@@ -285,14 +316,19 @@
     width: 100%;
     max-width: 340px;
     max-height: 92%;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: #FFFDF9;
     border: 3px solid #EBD4BC;
     border-radius: 18px;
     padding: 16px 14px;
     text-align: center;
     box-shadow: 0 10px 30px rgba(61, 44, 46, 0.22);
+  }
+
+  .card > * {
+    flex-shrink: 0;
   }
 
   .card-title {
@@ -317,12 +353,8 @@
     padding: 10px 12px;
     margin-bottom: 14px;
     font-size: 12px;
-    line-height: 1.55;
+    line-height: 1.65;
     color: #5C4033;
-  }
-
-  .tips-box b {
-    color: #C2410C;
   }
 
   .btn-primary {
@@ -374,6 +406,10 @@
     padding: 4px;
   }
 
+  .stat-box.third {
+    width: 33.3333%;
+  }
+
   .stat-inner {
     background: #FFF5E8;
     border: 1px solid #F0D9C0;
@@ -394,6 +430,14 @@
   }
 
   /* 试玩实验抽屉 */
+  .card > .lab-body {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
   .lab-section {
     text-align: left;
     margin-bottom: 10px;
@@ -491,7 +535,9 @@
     margin-bottom: 8px;
   }
 
-  .log-textarea {
+  .card > .log-textarea {
+    flex: 0 1 auto;
+    min-height: 110px;
     width: 100%;
     height: 240px;
     padding: 8px;
@@ -523,6 +569,68 @@
     text-align: center;
   }
 
+  .btn-continue {
+    display: none;
+    width: 100%;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 14px;
+    background: #0D9488;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #0F766E;
+    outline: none;
+  }
+
+  .btn-continue.show {
+    display: block;
+  }
+
+  .btn-continue:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #0F766E;
+  }
+
+  .card > .end-rooms-box {
+    flex: 0 1 auto;
+    min-height: 44px;
+    max-height: 160px;
+    text-align: left;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    background: #FFF8F0;
+    border: 1px solid #F0D9C0;
+    border-radius: 10px;
+    padding: 6px 8px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #5C4033;
+  }
+
+  .end-room-line {
+    padding: 2px 0;
+    border-bottom: 1px dashed #EBD4BC;
+  }
+
+  .end-room-line:last-child {
+    border-bottom: none;
+  }
+
+  .end-room-line.fatal {
+    color: #B91C3B;
+    font-weight: 800;
+  }
+
+  .end-room-line.win {
+    color: #15803D;
+    font-weight: 800;
+  }
+
   /* 小屏 320x568 紧凑适配 */
   @media (max-width: 340px), (max-height: 600px) {
     .hud {
@@ -531,15 +639,18 @@
       padding-bottom: 4px;
     }
     .stage-badge {
+      padding: 2px 6px;
+      font-size: 10.5px;
+    }
+    .boss-dist-badge {
       padding: 2px 5px;
       font-size: 10px;
     }
     .belly-wrap {
-      margin-left: 3px;
-      margin-right: 3px;
+      margin-right: 4px;
     }
     .belly-bar {
-      height: 18px;
+      height: 16px;
     }
     .belly-text {
       font-size: 9.5px;
@@ -567,6 +678,12 @@
     .card-title {
       font-size: 17px;
     }
+    .stat-label {
+      font-size: 10px;
+    }
+    .stat-val {
+      font-size: 14px;
+    }
     .tips-box {
       padding: 8px 9px;
       font-size: 11px;
@@ -583,7 +700,18 @@
 <div class="app" id="app">
   <div class="hud">
     <div class="hud-row">
-      <div class="stage-badge" id="stageBadge">选形状</div>
+      <div class="stage-group">
+        <div class="stage-badge" id="stageBadge">第1章 · 选形状</div>
+        <div class="boss-dist-badge" id="bossDistBadge">距BOSS 2间</div>
+      </div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="btnSound" type="button" title="开关音效">声</button>
+        <button class="icon-btn" id="btnLog" type="button" title="对局记录">记</button>
+        <button class="icon-btn" id="btnLab" type="button" title="试玩面板">调</button>
+        <button class="icon-btn" id="btnExit" type="button" title="暂退回主界面">退</button>
+      </div>
+    </div>
+    <div class="hud-row">
       <div class="belly-wrap">
         <div class="belly-bar empty" id="bellyBar">
           <div class="belly-fill" id="bellyFill"></div>
@@ -591,11 +719,6 @@
         </div>
       </div>
       <div class="items-strip" id="itemsStrip"></div>
-      <div class="hud-btns">
-        <button class="icon-btn" id="btnSound" type="button" title="开关音效">声</button>
-        <button class="icon-btn" id="btnLog" type="button" title="对局记录">记</button>
-        <button class="icon-btn" id="btnLab" type="button" title="试玩面板">调</button>
-      </div>
     </div>
   </div>
 
@@ -612,14 +735,13 @@
   <div class="overlay show" id="startOverlay">
     <div class="card">
       <div class="card-title">吸喷肉鸽 · 色块试玩</div>
-      <div class="card-sub">白蓝小机甲 · 单拇指只管走 · 面向自动吸 · 满了自己喷</div>
+      <div class="card-sub">三章推房 · 一口吞掉铁肚大王</div>
       <div class="tips-box">
-        <div>1. <b>单拇指操作</b>：全屏哪里都能按住拖动走路，松手只是站住。嘴前左右 50° 扇形一直在吸，站住也朝最后走的方向吸；<b>背后吸不到</b>，怪从后面撞上来会疼。</div>
-        <div>2. <b>满了自己喷</b>：剩不到 1 点肚量就满，0.12 秒后自动喷出；1.5 秒没吃到新东西也会自动喷。有 BOSS 朝 BOSS，没 BOSS 朝怪最多的方向，快满时地上按形状画出实际打得到的范围。</div>
-        <div>3. <b>六种形状各有走法，最后吃的怪定效果</b>：辣椒贴近爆裂、冰块直线穿底、仙人掌四周炸圈、水母横走扫宽、齿轮来回双切、史莱姆边走边在身后留黏液；一口吞大怪喷同走法加大版。开局和清波后<b>走到跟前碰到才吃</b>，不会隔空吸。每口最后吞的怪定效果，纯杂物照身上形状喷、无效果。</div>
-        <div>4. <b>挨打与掉零件</b>：小怪/敌弹/BOSS 平时蹭到：肚里有货掉最后 2 重，空肚掉 2 件零件；BOSS 平时碰到就弹开，不会叠在一起。<b>BOSS 冲撞</b>：肚子撞空再撞飞 3 件，空肚掉 5 件。自己掉的零件不分前后靠近就能吸回来，掉光才输。</div>
-        <div>5. <b>BOSS 抢吃与一口吞</b>：铁肚大王每 5 秒张嘴 1.6 秒抢吃身边碎块和小怪长胖（吃 1 长 3，掉过 2/3、1/3 线长不回去，最后 1/3 不再吃）。打到重量 ≤ 肚量走近自动清肚一口吞掉获胜！</div>
+        <div>手指拖着走，面向哪就吸哪，满了自己喷</div>
+        <div>换个形状就换一种走法</div>
+        <div>BOSS 张嘴会抢吃的，你掉的零件也吃</div>
       </div>
+      <button class="btn-continue" id="btnContinue" type="button">接着打</button>
       <button class="btn-primary" id="btnStart" type="button">开始试玩</button>
     </div>
   </div>
@@ -628,13 +750,15 @@
   <div class="overlay" id="endOverlay">
     <div class="card">
       <div class="card-title" id="endTitle">大获全胜！</div>
-      <div class="card-sub" id="endSub">一口吞掉了巨无霸方块王！</div>
+      <div class="card-sub" id="endSub">三章铁肚大王全部吞掉，通关！</div>
       <div class="stat-grid">
         <div class="stat-box"><div class="stat-inner"><div class="stat-label">本局用时</div><div class="stat-val" id="statTime">0s</div></div></div>
-        <div class="stat-box"><div class="stat-inner"><div class="stat-label">总削减重量</div><div class="stat-val" id="statDmg">0</div></div></div>
-        <div class="stat-box"><div class="stat-inner"><div class="stat-label">触发喷法数</div><div class="stat-val" id="statCombos">0</div></div></div>
-        <div class="stat-box"><div class="stat-inner"><div class="stat-label">获得道具</div><div class="stat-val" id="statItems">0</div></div></div>
+        <div class="stat-box"><div class="stat-inner"><div class="stat-label">到达进度</div><div class="stat-val" id="statProgress">1-1</div></div></div>
+        <div class="stat-box third"><div class="stat-inner"><div class="stat-label">总掉零件</div><div class="stat-val" id="statLimbs">0</div></div></div>
+        <div class="stat-box third"><div class="stat-inner"><div class="stat-label">被BOSS吃零件</div><div class="stat-val" id="statBossLimbs">0件</div></div></div>
+        <div class="stat-box third"><div class="stat-inner"><div class="stat-label">获得道具</div><div class="stat-val" id="statItems">0</div></div></div>
       </div>
+      <div class="end-rooms-box" id="endRoomsBox"></div>
       <div class="copy-feedback" id="endCopyFeedback"></div>
       <div class="end-actions">
         <button class="btn-secondary end-copy-btn" id="btnEndCopyLog" type="button">复制对局记录</button>
@@ -659,22 +783,28 @@
     </div>
   </div>
 
-  <!-- 试玩快捷面板（默认折叠，方便试完体验道具和跳 BOSS） -->
+  <!-- 试玩快捷面板（默认折叠，方便体验道具叠加与跳章跳房） -->
   <div class="overlay" id="labOverlay">
     <div class="card">
       <div class="card-title">试玩快捷面板</div>
-      <div class="card-sub">方便体验各种道具叠加与跳波，点关闭继续当前局</div>
-      <div class="lab-section">
-        <div class="lab-label">立刻加一层道具</div>
-        <div class="lab-row" id="labItems"></div>
-      </div>
-      <div class="lab-section">
-        <div class="lab-label">场内测试操作</div>
-        <div class="lab-row">
-          <button class="lab-chip" id="labSpawnSmall" type="button">刷 6 种小怪</button>
-          <button class="lab-chip" id="labSpawnBig" type="button">刷 1 只大怪(重10)</button>
-          <button class="lab-chip" id="labBoss" type="button">直接进 BOSS 战</button>
-          <button class="lab-chip" id="labRestart" type="button">重开本局</button>
+      <div class="card-sub">方便体验各种道具叠加与跳章跳房，点关闭继续当前局</div>
+      <div class="lab-body">
+        <div class="lab-section">
+          <div class="lab-label">立刻加一层道具</div>
+          <div class="lab-row" id="labItems"></div>
+        </div>
+        <div class="lab-section">
+          <div class="lab-label">跳房与场内测试</div>
+          <div class="lab-row">
+            <button class="lab-chip" id="labSpawnSmall" type="button">刷 6 种小怪</button>
+            <button class="lab-chip" id="labSpawnBig" type="button">刷 1 只大怪(重10)</button>
+            <button class="lab-chip" id="labBigRoom" type="button">跳大怪房</button>
+            <button class="lab-chip" id="labSnackRoom" type="button">跳零食房</button>
+            <button class="lab-chip" id="labBoss1" type="button">跳1章BOSS(350)</button>
+            <button class="lab-chip" id="labBoss2" type="button">跳2章BOSS(520)</button>
+            <button class="lab-chip" id="labBoss3" type="button">跳3章BOSS(700)</button>
+            <button class="lab-chip" id="labRestart" type="button">重开本局</button>
+          </div>
         </div>
       </div>
       <button class="btn-secondary" id="btnCloseLab" type="button">关闭继续玩</button>
@@ -879,6 +1009,55 @@
       maxParticles: 120,
       maxLightnings: 22,
       maxFloatTexts: 14
+    },
+
+    // 三章推进结构（BOSS 前分别 2、3、3 间房，BOSS 重量 350 / 520 / 700）
+    chapters: [
+      { chapter: 1, roomsBeforeBoss: 2, bossWeight: 350, bossName: '铁肚大王·一型' },
+      { chapter: 2, roomsBeforeBoss: 3, bossWeight: 520, bossName: '铁肚大王·二型' },
+      { chapter: 3, roomsBeforeBoss: 3, bossWeight: 700, bossName: '铁肚大王·终型' }
+    ],
+
+    // 四种房间配置与刷怪参数
+    rooms: {
+      normal: {
+        1: { subWaves: 6, clustersMin: 4, clustersMax: 4, perClusterMin: 4, perClusterMax: 4 },
+        2: { subWaves: 7, clustersMin: 4, clustersMax: 4, perClusterMin: 4, perClusterMax: 5 },
+        3: { subWaves: 9, clustersMin: 4, clustersMax: 4, perClusterMin: 5, perClusterMax: 5 }
+      },
+      big: {
+        1: { subWaves: 5, bigMin: 3, bigMax: 4, smallClusters: 3, perCluster: 4 },
+        2: { subWaves: 6, bigMin: 4, bigMax: 5, smallClusters: 3, perCluster: 4 },
+        3: { subWaves: 6, bigMin: 4, bigMax: 5, smallClusters: 3, perCluster: 5 }
+      },
+      snack: {
+        duration: 15.0,
+        targetWeight: 36,
+        initialProps: 18,
+        refillThresholdCount: 7,
+        refillBatchCount: 12
+      },
+      telegraphDuration: 0.72,
+      clusterMinSep: 124,
+      playerSafeDist: 108,
+      nextSubWaveTriggerLeft: 1,
+      bellyRewardAmount: 2
+    },
+
+    roomTypeNames: {
+      normal: '普通房',
+      big: '大怪房',
+      snack: '零食房',
+      boss: 'BOSS房'
+    },
+
+    rewardDefs: {
+      shape:  { id: 'shape',  label: '换形状', short: '换形状', color: '#0D9488', bg: '#CCFBF1' },
+      item:   { id: 'item',   label: '道具三选一', short: '道具', color: '#7C3AED', bg: '#EDE9FE' },
+      repair: { id: 'repair', label: '补零件', short: '补零件', color: '#059669', bg: '#D1FAE5' },
+      belly:  { id: 'belly',  label: '肚量+2', short: '肚量+2', color: '#D97706', bg: '#FEF3C7' },
+      boss_item: { id: 'boss_item', label: '道具三选一', short: '道具', color: '#7C3AED', bg: '#EDE9FE' },
+      final_win: { id: 'final_win', label: '通关决战', short: '通关', color: '#B45309', bg: '#FEF3C7' }
     }
   };
 
@@ -893,15 +1072,19 @@
   var touchKnobEl = document.getElementById('touchKnob');
 
   var stageBadgeEl = document.getElementById('stageBadge');
+  var bossDistBadgeEl = document.getElementById('bossDistBadge');
   var bellyBarEl = document.getElementById('bellyBar');
   var bellyFillEl = document.getElementById('bellyFill');
   var bellyTextEl = document.getElementById('bellyText');
   var itemsStripEl = document.getElementById('itemsStrip');
 
   var startOverlay = document.getElementById('startOverlay');
+  var btnContinueEl = document.getElementById('btnContinue');
+  var btnStartEl = document.getElementById('btnStart');
   var endOverlay = document.getElementById('endOverlay');
   var endTitleEl = document.getElementById('endTitle');
   var endSubEl = document.getElementById('endSub');
+  var endRoomsBoxEl = document.getElementById('endRoomsBox');
   var endCopyFeedbackEl = document.getElementById('endCopyFeedback');
   var logOverlay = document.getElementById('logOverlay');
   var logMetaEl = document.getElementById('logMeta');
@@ -1178,12 +1361,135 @@
    * ========================================================================= */
   var state = null;
 
+  var SAVE_KEY = 'xipen_rogue_save_v1';
+
+  function getChapterConfig(ch) {
+    var idx = clamp((ch || 1) - 1, 0, CONFIG.chapters.length - 1);
+    return CONFIG.chapters[idx];
+  }
+
+  function formatRoomIdLabel(ch, rIdx) {
+    var chCfg = getChapterConfig(ch);
+    if (rIdx > chCfg.roomsBeforeBoss) return ch + '-BOSS';
+    return ch + '-' + rIdx;
+  }
+
+  function formatRoomLongName(ch, rIdx, rType) {
+    var chCfg = getChapterConfig(ch);
+    if (rIdx > chCfg.roomsBeforeBoss || rType === 'boss') {
+      return '第' + ch + '章 BOSS房';
+    }
+    var tn = CONFIG.roomTypeNames[rType] || '普通房';
+    return '第' + ch + '章 第' + rIdx + '间(' + tn + ')';
+  }
+
+  function clonePartsMap(src) {
+    var out = {};
+    for (var i = 0; i < CONFIG.mechaParts.length; i++) {
+      var id = CONFIG.mechaParts[i].id;
+      out[id] = !!(src && src[id]);
+    }
+    return out;
+  }
+
+  function cloneRoomRecords(list) {
+    if (!list || !list.length) return [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      out.push(Object.assign({}, list[i]));
+    }
+    return out;
+  }
+
+  function loadSavedRun() {
+    try {
+      var raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || parsed.version !== 1 || !parsed.chapter || !parsed.roomIndex || !parsed.bodyShape) {
+        return null;
+      }
+      if (!CONFIG.monsters[parsed.bodyShape]) return null;
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearSavedRun() {
+    try {
+      if (window.localStorage) window.localStorage.removeItem(SAVE_KEY);
+    } catch (e) {}
+    refreshStartOverlayButtons();
+  }
+
+  function saveRoomEntrySnapshot() {
+    if (!state || !state.player || !state.player.bodyShape) return;
+    if (state.mode !== 'playing') return;
+    var completed = [];
+    for (var i = 0; i < state.roomRecords.length; i++) {
+      if (state.roomRecords[i] !== state.currentRoomRecord) {
+        completed.push(Object.assign({}, state.roomRecords[i]));
+      }
+    }
+    var snap = {
+      version: 1,
+      savedAt: Date.now(),
+      chapter: state.chapter,
+      roomIndex: state.roomIndex,
+      roomType: state.roomType,
+      roomReward: state.roomReward,
+      roomMonsterTypes: (state.roomMonsterTypes || []).slice(),
+      chapterSnackUsed: !!state.chapterSnackUsed,
+      bodyShape: state.player.bodyShape,
+      items: Object.assign({}, state.items),
+      bellyBonus: state.bellyBonus || 0,
+      bodyWeight: state.player.bodyWeight,
+      parts: clonePartsMap(state.player.parts),
+      elapsed: round1(state.elapsed),
+      stats: Object.assign({}, state.stats, { combosUsed: Object.assign({}, state.stats.combosUsed) }),
+      completedRoomRecords: completed
+    };
+    try {
+      if (window.localStorage) window.localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+    } catch (e) {}
+  }
+
+  function refreshStartOverlayButtons() {
+    if (!btnContinueEl || !btnStartEl) return;
+    var saved = loadSavedRun();
+    if (saved) {
+      var rDesc = formatRoomLongName(saved.chapter, saved.roomIndex, saved.roomType);
+      btnContinueEl.textContent = '接着打 · ' + rDesc;
+      btnContinueEl.classList.add('show');
+      btnStartEl.textContent = '重新开一局';
+    } else {
+      btnContinueEl.classList.remove('show');
+      btnStartEl.textContent = '开始试玩';
+    }
+  }
+
   function createFreshState() {
     return {
       mode: 'title',            // 'title' | 'playing' | 'victory' | 'defeat' | 'lab' | 'log'
-      phase: 'start_shape',     // 'start_shape' | 'combat' | 'pick_item' | 'pick_shape'
-      wave: 1,                  // 1, 2, 3 (3 = BOSS战)
-      pendingNextWave: 1,
+      phase: 'start_shape',     // 'start_shape' | 'combat' | 'room_reward' | 'pick_door'
+      chapter: 1,               // 1, 2, 3
+      roomIndex: 1,             // 1..roomsBeforeBoss, roomsBeforeBoss+1 = BOSS房
+      roomType: 'normal',       // 'normal' | 'big' | 'snack' | 'boss'
+      roomReward: 'item',       // 'shape' | 'item' | 'repair' | 'belly' | 'boss_item' | 'final_win'
+      roomMonsterTypes: [],     // 本间房刷出的怪种类（与门上画的一致）
+      chapterSnackUsed: false,  // 本章是否已进过零食房（每章最多一间）
+      subWaveIndex: 0,          // 当前已触发到第几拨（1-based）
+      subWaveTotal: 0,          // 本间房总共几拨
+      subWavePlan: [],          // 本间房各拨的配置计划
+      nextClusterUid: 1,
+      spawnTelegraphs: [],      // 地上先亮一下再冒怪的预告列表
+      snackRoom: null,          // { duration, timeLeft, eatenWeight, targetWeight, doubled, refillCount }
+      rewardInfo: null,         // { rewardType, doubled, remaining, isBossReward }
+      doors: [],                // 选门阶段的两扇门或一扇 BOSS 门
+      roomRecords: [],          // 本局每个房间的记录
+      currentRoomRecord: null,  // 当前房间记录引用
+      bellyBonus: 0,            // 选「肚量+2」累计增加的肚量上限
       elapsed: 0,
       graceTimer: CONFIG.player.startGraceTime,
       hitStop: 0,
@@ -1204,7 +1510,7 @@
         vy: 0,
         facingAngle: -Math.PI / 2, // 面向/吸取方向（随走路更新，松手保持）
         aimAngle: -Math.PI / 2,    // 自动喷射方向（有BOSS朝BOSS，否则朝怪最多处）
-        bodyShape: null,           // 留在身上的形状 ID（开局三选一，波间可换）
+        bodyShape: null,           // 留在身上的形状 ID（开局三选一，可换）
         radius: CONFIG.player.baseRadius,
         targetRadius: CONFIG.player.baseRadius,
         squashX: 1,
@@ -1234,7 +1540,7 @@
       spitQueue: [],
       spitTimer: 0,
 
-      // 场内走过去吃的选项（开局选形状、波间选道具、波间换形状）与跳过门
+      // 场内走过去吃的选项（开局选形状、清房领奖励）与跳过门
       fieldPickups: [],
       skipGate: null,
       bossEatFx: [],            // BOSS 抢吃东西飞进嘴里的视觉动画
@@ -1284,6 +1590,7 @@
         bossCrashCrumbsSwallowed: 0,
         bossCrashAmmoSpat: 0,
         bossEatenCount: 0,
+        bossLimbsEaten: 0,
         bossWeightGained: 0,
         playerHits: 0,
         hitsOnBelly: 0,
@@ -1315,8 +1622,8 @@
         mag: 0
       },
 
-      // 波次切换缓冲
-      waveClearTimer: 0,
+      // 清房切换缓冲
+      roomClearTimer: 0,
       hudDirty: true
     };
   }
@@ -1472,7 +1779,10 @@
       outcome: 'ongoing',
       endReason: '',
       totalDuration: 0,
-      endWave: 1,
+      endChapter: 1,
+      endRoomIndex: 1,
+      endRoomType: 'normal',
+      endRoomLabel: '1-1',
       endBodyWeight: CONFIG.player.bodyWeightMax,
       maxBodyWeight: CONFIG.player.bodyWeightMax,
       totalDamage: 0,
@@ -1481,10 +1791,11 @@
       spitByIdle: 0,
       spitByBossClear: 0,
       bossEatenCount: 0,
+      bossLimbsEaten: 0,
       bossWeightGained: 0,
       combosCount: 0,
       items: {},
-      waves: [],
+      rooms: [],
       events: [],
       spitMap: {},
       activeInhaleEvent: null,
@@ -1511,45 +1822,79 @@
     }
   }
 
-  function closeOpenWave(run, endTime) {
-    if (!run || run.waves.length === 0) return null;
-    var lastW = run.waves[run.waves.length - 1];
-    if (lastW.end === null) {
-      lastW.end = round1(endTime);
-      return lastW;
+  function closeOpenRoomInLog(run, endTime, outcome) {
+    if (!run || run.rooms.length === 0) return null;
+    var lastR = run.rooms[run.rooms.length - 1];
+    if (lastR.endTime === null) {
+      lastR.endTime = round1(endTime);
+      lastR.duration = round1(Math.max(0, lastR.endTime - lastR.startTime));
+      if (outcome) lastR.outcome = outcome;
+      return lastR;
     }
     return null;
   }
 
-  function logWaveEnter(waveNum) {
+  function syncRoomRecordToLog(rec) {
+    if (!currentRunLog || !rec) return;
+    for (var i = currentRunLog.rooms.length - 1; i >= 0; i--) {
+      if (currentRunLog.rooms[i].uid === rec.uid) {
+        Object.assign(currentRunLog.rooms[i], rec);
+        return;
+      }
+    }
+    currentRunLog.rooms.push(Object.assign({}, rec));
+  }
+
+  function logRoomEnter(rec) {
     var run = ensureRunLog();
     sealActiveInhale(run);
     var t = round1(state.elapsed);
-    closeOpenWave(run, t);
-    var wName = waveNum === 3 ? 'BOSS战' : ('第' + waveNum + '波');
-    run.waves.push({
-      wave: waveNum,
-      name: wName,
-      start: t,
-      end: null
-    });
-    run.endWave = waveNum;
-    if (waveNum === 3 && state.boss) {
-      run.events.push({ type: 'wave_enter', t: t, text: '进入BOSS战(' + state.boss.name + ' 重' + state.boss.weight + ')' });
-    } else {
-      run.events.push({ type: 'wave_enter', t: t, text: '进入' + wName });
+    closeOpenRoomInLog(run, t);
+    run.rooms.push(Object.assign({}, rec));
+    run.endChapter = rec.chapter;
+    run.endRoomIndex = rec.roomIndex;
+    run.endRoomType = rec.roomType;
+    run.endRoomLabel = rec.roomLabel;
+    var extra = '';
+    if (rec.roomType === 'boss' && state.boss) {
+      extra = '(' + state.boss.name + ' 重' + state.boss.weight + ')';
+    } else if (rec.roomMonsterTypes && rec.roomMonsterTypes.length) {
+      var mNames = rec.roomMonsterTypes.map(function (id) { return CONFIG.monsters[id] ? CONFIG.monsters[id].name : id; });
+      extra = '(怪:' + mNames.join('/') + ')';
     }
+    run.events.push({ type: 'room_enter', t: t, text: '进入' + formatRoomLongName(rec.chapter, rec.roomIndex, rec.roomType) + extra });
   }
 
-  function logWaveClear(waveNum) {
-    if (!currentRunLog || currentRunLog.ended) return;
+  function logRoomClear(rec) {
+    if (!currentRunLog || currentRunLog.ended || !rec) return;
     var run = currentRunLog;
     sealActiveInhale(run);
     var t = round1(state.elapsed);
-    var closed = closeOpenWave(run, t);
-    var dur = closed ? round1(closed.end - closed.start) : t;
-    var wName = waveNum === 3 ? 'BOSS战' : ('第' + waveNum + '波');
-    run.events.push({ type: 'wave_clear', t: t, text: '清空' + wName + '(用时' + fmtSec(dur) + ')' });
+    syncRoomRecordToLog(rec);
+    var snackNote = rec.roomType === 'snack'
+      ? (' 吃' + round1(rec.snackEaten || 0) + (rec.snackDoubled ? '·双份达成' : ''))
+      : '';
+    run.events.push({
+      type: 'room_clear',
+      t: t,
+      text: '清空' + formatRoomLongName(rec.chapter, rec.roomIndex, rec.roomType) + '(用时' + fmtSec(rec.duration) + ', 掉件' + (rec.limbsDropped || 0) + snackNote + ')'
+    });
+  }
+
+  function logRoomRewardTaken(text) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    if (state.currentRoomRecord) syncRoomRecordToLog(state.currentRoomRecord);
+    run.events.push({ type: 'room_reward', t: round1(state.elapsed), text: '领奖励: ' + text });
+  }
+
+  function logDoorChosen(doorDesc) {
+    if (!currentRunLog || currentRunLog.ended) return;
+    var run = currentRunLog;
+    sealActiveInhale(run);
+    if (state.currentRoomRecord) syncRoomRecordToLog(state.currentRoomRecord);
+    run.events.push({ type: 'door_pick', t: round1(state.elapsed), text: '选门: ' + doorDesc });
   }
 
   function compressRunLength(list) {
@@ -1689,17 +2034,21 @@
     else run.spitByFull++;
   }
 
-  function logBossEat(itemName, itemWeight, actualGain, bossWeight, eatCap) {
+  function logBossEat(itemName, itemWeight, actualGain, bossWeight, eatCap, isLimb) {
     if (!currentRunLog || currentRunLog.ended) return;
     var run = currentRunLog;
     sealActiveInhale(run);
     run.bossEatenCount++;
+    if (isLimb) {
+      run.bossLimbsEaten = (run.bossLimbsEaten || 0) + 1;
+    }
     run.bossWeightGained = round1(run.bossWeightGained + actualGain);
     var capNote = actualGain < itemWeight * CONFIG.boss.eatGainMultiplier - 0.01 ? ('(顶线' + round1(eatCap) + ')') : '';
     run.events.push({
-      type: 'boss_eat',
+      type: isLimb ? 'boss_eat_limb' : 'boss_eat',
       t: round1(state.elapsed),
-      text: 'BOSS抢吃[' + itemName + '(' + round1(itemWeight) + ')]: 体重+' + round1(actualGain) + '→' + round1(bossWeight) + capNote
+      limbName: isLimb ? itemName : null,
+      text: (isLimb ? 'BOSS吃掉零件[' : 'BOSS抢吃[') + itemName + '(' + round1(itemWeight) + ')]: 体重+' + round1(actualGain) + '→' + round1(bossWeight) + capNote
     });
   }
 
@@ -1864,11 +2213,22 @@
     var run = currentRunLog;
     sealActiveInhale(run);
     var t = round1(state.elapsed);
-    closeOpenWave(run, t);
+    if (state.currentRoomRecord) {
+      if (state.currentRoomRecord.endTime === null) {
+        state.currentRoomRecord.endTime = t;
+        state.currentRoomRecord.duration = round1(Math.max(0, t - state.currentRoomRecord.startTime));
+      }
+      state.currentRoomRecord.outcome = outcome;
+      syncRoomRecordToLog(state.currentRoomRecord);
+    }
+    closeOpenRoomInLog(run, t, outcome);
     run.ended = true;
     run.outcome = outcome;
     run.totalDuration = t;
-    run.endWave = state.wave;
+    run.endChapter = state.chapter;
+    run.endRoomIndex = state.roomIndex;
+    run.endRoomType = state.roomType;
+    run.endRoomLabel = formatRoomIdLabel(state.chapter, state.roomIndex);
     run.endBodyWeight = state.player.bodyWeight;
     run.maxBodyWeight = state.player.maxBodyWeight;
     run.totalDamage = round1(state.stats.totalDamage);
@@ -1878,13 +2238,13 @@
     if (run.perf) {
       run.perf.intervals = [];
     }
+    var locText = formatRoomLongName(state.chapter, state.roomIndex, state.roomType);
     if (outcome === 'victory') {
-      run.endReason = '吞掉铁肚大王获胜';
+      run.endReason = '吞掉第3章BOSS通关';
     } else if (outcome === 'defeat') {
-      run.endReason = '零件掉光体重归零' + (run.lastHitSource ? ('(致命:' + run.lastHitSource + ')') : '');
+      run.endReason = '死在' + locText + (run.lastHitSource ? ('(致命:' + run.lastHitSource + ')') : '');
     } else {
-      var wText = state.wave === 3 ? 'BOSS战' : ('第' + state.wave + '波');
-      run.endReason = customReason || ('停在' + wText + ', 体重' + state.player.bodyWeight + '/' + state.player.maxBodyWeight);
+      run.endReason = customReason || ('停在' + locText + ', 零件' + state.player.bodyWeight + '/' + state.player.maxBodyWeight);
     }
   }
 
@@ -1915,27 +2275,37 @@
     var nowT = isLive ? round1(state.elapsed) : run.totalDuration;
     var outcomeLabel = '进行中';
     if (run.ended) {
-      if (run.outcome === 'victory') outcomeLabel = '胜 · ' + run.endReason;
-      else if (run.outcome === 'defeat') outcomeLabel = '负 · ' + run.endReason;
-      else outcomeLabel = '中途重开 · ' + run.endReason;
+      if (run.outcome === 'victory') outcomeLabel = '通关 · ' + run.endReason;
+      else if (run.outcome === 'defeat') outcomeLabel = '阵亡 · ' + run.endReason;
+      else outcomeLabel = '中途退出 · ' + run.endReason;
     } else if (isLive) {
-      var curWName = state.wave === 3 ? 'BOSS战' : ('第' + state.wave + '波');
-      outcomeLabel = '进行中(' + curWName + ', 体重' + state.player.bodyWeight + '/' + state.player.maxBodyWeight + ', 肚量' + round1(state.player.bellyWeight) + '/' + state.player.bellyMax + ')';
+      var curLoc = formatRoomLongName(state.chapter, state.roomIndex, state.roomType);
+      outcomeLabel = '进行中(' + curLoc + ', 零件' + state.player.bodyWeight + '/' + state.player.maxBodyWeight + ', 肚量' + round1(state.player.bellyWeight) + '/' + state.player.bellyMax + ')';
     }
 
     var totalDmg = isLive ? round1(state.stats.totalDamage) : run.totalDamage;
     var itemsSummary = formatItemsSummary(isLive ? state.items : run.items);
 
-    var waveParts = [];
-    for (var wi = 0; wi < run.waves.length; wi++) {
-      var w = run.waves[wi];
-      var wEnd = w.end !== null ? w.end : nowT;
-      var wDur = round1(Math.max(0, wEnd - w.start));
-      waveParts.push(w.name + fmtSec(wDur) + (w.end === null && isLive ? '(进行中)' : ''));
-    }
-
     lines.push('【第' + run.index + '局】' + outcomeLabel + ' | 总时长' + fmtSec(nowT) + ' | 总削重' + totalDmg + ' | 喷' + run.spitCount + '次(满' + run.spitByFull + '/1.5s停吃' + run.spitByIdle + (run.spitByBossClear > 0 ? ('/清肚吞BOSS' + run.spitByBossClear) : '') + ')');
-    lines.push('波次用时: ' + (waveParts.length ? waveParts.join(' / ') : '无') + ' | 道具: ' + itemsSummary + ' | BOSS抢吃回重: +' + round1(run.bossWeightGained || 0) + '(' + (run.bossEatenCount || 0) + '次)');
+    lines.push('道具: ' + itemsSummary + ' | BOSS抢吃回重: +' + round1(run.bossWeightGained || 0) + '(' + (run.bossEatenCount || 0) + '次, 吃零件' + (run.bossLimbsEaten || 0) + '件)');
+    if (run.rooms && run.rooms.length > 0) {
+      lines.push('房间明细:');
+      for (var ri = 0; ri < run.rooms.length; ri++) {
+        var r = run.rooms[ri];
+        var rDur = r.endTime !== null ? r.duration : round1(Math.max(0, nowT - r.startTime));
+        var segs = [
+          '  ' + r.roomLabel + ' ' + r.roomTypeName,
+          fmtSec(rDur),
+          '掉' + (r.limbsDropped || 0) + '件'
+        ];
+        if (r.bossLimbsEaten > 0) segs.push('被BOSS吃' + r.bossLimbsEaten + '件');
+        if (r.rewardTaken) segs.push('拿:' + r.rewardTaken);
+        if (r.chosenDoor) segs.push('选门:' + r.chosenDoor);
+        if (r.outcome === 'defeat') segs.push('【阵亡】');
+        else if (r.outcome === 'victory') segs.push('【通关】');
+        lines.push(segs.join(' | '));
+      }
+    }
     var perfSummary = run.ended ? run.perfSummary : summarizeRunPerf(run.perf);
     lines.push(formatPerfLine(perfSummary));
 
@@ -2202,15 +2572,18 @@
     return m;
   }
 
-  function spawnBoss() {
+  function spawnBoss(bossWeightOverride, bossNameOverride) {
     var b = CONFIG.boss;
+    var chCfg = getChapterConfig(state.chapter);
+    var bw = (typeof bossWeightOverride === 'number' && bossWeightOverride > 0) ? bossWeightOverride : chCfg.bossWeight;
+    var bName = bossNameOverride || chCfg.bossName || b.name;
     state.boss = {
       uid: nextUid++,
       kind: 'boss',
-      name: b.name,
-      weight: b.weight,
-      maxWeight: b.weight,
-      eatCap: b.weight,
+      name: bName,
+      weight: bw,
+      maxWeight: bw,
+      eatCap: bw,
       passedTwoThirds: false,
       passedOneThird: false,
       isEating: false,
@@ -2244,29 +2617,69 @@
     if (state.stats.bossStartTime === null) {
       state.stats.bossStartTime = state.elapsed;
     }
-    addFloatText(state.boss.x, state.boss.y - 54, '铁肚大王 降临!', '#DC2626', 18);
+    addFloatText(state.boss.x, state.boss.y - 54, bName + ' 降临!', '#DC2626', 18);
     addRing(state.boss.x, state.boss.y, 18, 120, '#F43F5E', 0.45, 5);
   }
 
-  function populateRoomProps(includeVault) {
-    // 420×510 战场：场景物均匀分散，远离四墙与主角出生点 (210, 388)
-    var layout = [
-      { t: 'bench',  x: 68,  y: 356 },
-      { t: 'bench',  x: 352, y: 356 },
-      { t: 'bench',  x: 92,  y: 444 },
-      { t: 'bench',  x: 328, y: 444 },
-      { t: 'crate',  x: 74,  y: 248 },
-      { t: 'crate',  x: 346, y: 248 },
-      { t: 'crate',  x: 210, y: 306 },
-      { t: 'pillar', x: 132, y: 184 },
-      { t: 'pillar', x: 288, y: 184 }
-    ];
+  function populateRoomProps(roomType) {
+    // 420×510 战场：普通房和大怪房放少量边缘/中场杂物，不堵路也方便补重量
+    var layout = (roomType === 'big')
+      ? [
+          { t: 'bench',  x: 64,  y: 374 },
+          { t: 'bench',  x: 356, y: 374 },
+          { t: 'crate',  x: 72,  y: 236 },
+          { t: 'crate',  x: 348, y: 236 },
+          { t: 'pillar', x: 210, y: 256 }
+        ]
+      : [
+          { t: 'bench',  x: 68,  y: 368 },
+          { t: 'bench',  x: 352, y: 368 },
+          { t: 'crate',  x: 74,  y: 244 },
+          { t: 'crate',  x: 346, y: 244 },
+          { t: 'pillar', x: 140, y: 186 },
+          { t: 'pillar', x: 280, y: 186 }
+        ];
     for (var i = 0; i < layout.length; i++) {
       spawnProp(layout[i].t, layout[i].x, layout[i].y);
     }
-    if (includeVault) {
-      spawnProp('vault', 210, 232);
+  }
+
+  function spawnSnackPropsBatch(count) {
+    var p = state.player;
+    var types = ['bench', 'crate', 'crate', 'crate', 'crate', 'pillar', 'pillar', 'crumb'];
+    var minX = CONFIG.wallThickness + 28;
+    var maxX = CONFIG.roomWidth - CONFIG.wallThickness - 28;
+    var minY = CONFIG.wallThickness + 46;
+    var maxY = CONFIG.roomHeight - CONFIG.wallThickness - 28;
+    var spawned = 0;
+    for (var i = 0; i < count; i++) {
+      var pt = types[Math.floor(Math.random() * types.length)];
+      var def = CONFIG.props[pt] || CONFIG.props.crate;
+      var bestX = randRange(minX, maxX);
+      var bestY = randRange(minY, maxY);
+      for (var tries = 0; tries < 24; tries++) {
+        var cx = randRange(minX, maxX);
+        var cy = randRange(minY, maxY);
+        if (dist(cx, cy, p.x, p.y) < p.radius + def.radius + 36) continue;
+        var ok = true;
+        for (var j = 0; j < state.props.length; j++) {
+          var op = state.props[j];
+          if (dist(cx, cy, op.x, op.y) < def.radius + op.radius + 14) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          bestX = cx;
+          bestY = cy;
+          break;
+        }
+      }
+      var pr = spawnProp(pt, bestX, bestY, 0, 0, 0.12, false);
+      addRing(pr.x, pr.y, 4, pr.radius + 10, '#14B8A6', 0.22, 2.5);
+      spawned++;
     }
+    return spawned;
   }
 
   function pickDistinctMonsterIds(count, excludeId) {
@@ -2279,6 +2692,11 @@
       var tmp = pool[j]; pool[j] = pool[r]; pool[r] = tmp;
     }
     return pool.slice(0, count);
+  }
+
+  function randInt(mn, mx) {
+    if (mx <= mn) return mn;
+    return mn + Math.floor(Math.random() * (mx - mn + 1));
   }
 
   function computeSafePickupRowY(playerY, topY, botY) {
@@ -2295,11 +2713,11 @@
       var d = dist(p.x, p.y, pk.x, pk.y);
       if (d < needD) {
         var dirY = (pk.y >= p.y) ? 1 : -1;
-        var altY = clamp(p.y + dirY * needD, CONFIG.wallThickness + pk.radius + 30, CONFIG.roomHeight - CONFIG.wallThickness - pk.radius - 44);
+        var altY = clamp(p.y + dirY * needD, CONFIG.wallThickness + pk.radius + 36, CONFIG.roomHeight - CONFIG.wallThickness - pk.radius - 48);
         if (Math.abs(altY - p.y) >= needD * 0.85) {
           pk.y = altY;
         } else {
-          var flipY = clamp(p.y - dirY * needD, CONFIG.wallThickness + pk.radius + 30, CONFIG.roomHeight - CONFIG.wallThickness - pk.radius - 44);
+          var flipY = clamp(p.y - dirY * needD, CONFIG.wallThickness + pk.radius + 36, CONFIG.roomHeight - CONFIG.wallThickness - pk.radius - 48);
           pk.y = flipY;
         }
       }
@@ -2308,8 +2726,19 @@
 
   function setupStartShapePick() {
     state.phase = 'start_shape';
-    state.wave = 1;
-    state.pendingNextWave = 1;
+    state.chapter = 1;
+    state.roomIndex = 1;
+    state.roomType = 'normal';
+    state.roomReward = 'item';
+    state.roomMonsterTypes = [];
+    state.chapterSnackUsed = false;
+    state.subWaveIndex = 0;
+    state.subWaveTotal = 0;
+    state.subWavePlan = [];
+    state.spawnTelegraphs = [];
+    state.snackRoom = null;
+    state.rewardInfo = null;
+    state.doors = [];
     state.props = [];
     state.monsters = [];
     state.enemyProjs = [];
@@ -2362,184 +2791,367 @@
     state.hudDirty = true;
   }
 
-  function setupWaveItemPick(nextWave) {
-    logWaveClear(state.wave);
-    state.phase = 'pick_item';
-    state.pendingNextWave = nextWave;
-    state.waveClearTimer = 0;
-    state.enemyProjs = [];
-    state.playerProjs = [];
-    state.hazards = [];
-    state.slimeEmitters = [];
-    state.slimeRibbons = [];
+  function pickRoomOneReward(chapter) {
+    if (chapter === 1) return 'item';
+    var p = state.player;
+    if (p.bodyWeight < p.maxBodyWeight && Math.random() < 0.45) return 'repair';
+    return Math.random() < 0.6 ? 'item' : 'belly';
+  }
+
+  function buildSubWavePlan(roomType, chapter, monsterTypes) {
+    var plan = [];
+    var mPool = (monsterTypes && monsterTypes.length > 0) ? monsterTypes.slice() : pickDistinctMonsterIds(3, null);
+    var typeCursor = 0;
+    function nextMonsterType() {
+      var id = mPool[typeCursor % mPool.length];
+      typeCursor++;
+      return id;
+    }
+
+    if (roomType === 'normal') {
+      var nc = CONFIG.rooms.normal[chapter] || CONFIG.rooms.normal[1];
+      for (var w = 0; w < nc.subWaves; w++) {
+        var clusterCount = randInt(nc.clustersMin, nc.clustersMax);
+        var clusters = [];
+        for (var c = 0; c < clusterCount; c++) {
+          clusters.push({
+            monsterId: nextMonsterType(),
+            count: randInt(nc.perClusterMin, nc.perClusterMax),
+            isBig: false
+          });
+        }
+        plan.push({ clusters: clusters, bigs: [] });
+      }
+    } else if (roomType === 'big') {
+      var bc = CONFIG.rooms.big[chapter] || CONFIG.rooms.big[1];
+      for (var bw = 0; bw < bc.subWaves; bw++) {
+        var bigCount = randInt(bc.bigMin, bc.bigMax);
+        var bigs = [];
+        for (var b = 0; b < bigCount; b++) {
+          bigs.push({ monsterId: nextMonsterType() });
+        }
+        var sClusters = [];
+        for (var sc = 0; sc < bc.smallClusters; sc++) {
+          sClusters.push({
+            monsterId: nextMonsterType(),
+            count: bc.perCluster,
+            isBig: false
+          });
+        }
+        plan.push({ clusters: sClusters, bigs: bigs });
+      }
+    }
+    return plan;
+  }
+
+  function pickClusterCenters(count, minSep, playerSafe, existingPoints) {
+    var p = state.player;
+    var minX = CONFIG.wallThickness + 48;
+    var maxX = CONFIG.roomWidth - CONFIG.wallThickness - 48;
+    var minY = CONFIG.wallThickness + 52;
+    var maxY = CONFIG.roomHeight - CONFIG.wallThickness - 54;
+    var chosen = [];
+    var allBlock = (existingPoints || []).slice();
+
+    // 候选兜底网格（确保无论主角站在哪都能找到彼此隔开、远离主角的堆中心）
+    var grid = [];
+    var gx = [72, 164, 256, 348];
+    var gy = [78, 184, 294, 412];
+    for (var yi = 0; yi < gy.length; yi++) {
+      for (var xi = 0; xi < gx.length; xi++) {
+        grid.push({ x: gx[xi], y: gy[yi] });
+      }
+    }
+
+    for (var i = 0; i < count; i++) {
+      var found = null;
+      for (var tries = 0; tries < 90; tries++) {
+        var cx = randRange(minX, maxX);
+        var cy = randRange(minY, maxY);
+        if (dist(cx, cy, p.x, p.y) < playerSafe) continue;
+        var ok = true;
+        for (var k = 0; k < allBlock.length; k++) {
+          if (dist(cx, cy, allBlock[k].x, allBlock[k].y) < minSep) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          found = { x: cx, y: cy };
+          break;
+        }
+      }
+      if (!found) {
+        var bestPt = null;
+        var bestScore = -1;
+        for (var gi = 0; gi < grid.length; gi++) {
+          var gp = grid[gi];
+          var dp = dist(gp.x, gp.y, p.x, p.y);
+          if (dp < playerSafe * 0.88) continue;
+          var minOther = 9999;
+          for (var ak = 0; ak < allBlock.length; ak++) {
+            var da = dist(gp.x, gp.y, allBlock[ak].x, allBlock[ak].y);
+            if (da < minOther) minOther = da;
+          }
+          var score = Math.min(minOther, dp);
+          if (score > bestScore) {
+            bestScore = score;
+            bestPt = { x: gp.x, y: gp.y };
+          }
+        }
+        found = bestPt || { x: CONFIG.roomWidth * 0.5, y: 120 };
+      }
+      chosen.push(found);
+      allBlock.push(found);
+    }
+    return chosen;
+  }
+
+  function scheduleNextSubWave(isFirst) {
+    if (state.subWaveIndex >= state.subWaveTotal) return false;
+    var waveDef = state.subWavePlan[state.subWaveIndex];
+    state.subWaveIndex++;
+    var subWaveNum = state.subWaveIndex;
+    var p = state.player;
+    var dur = isFirst ? (CONFIG.rooms.telegraphDuration * 0.82) : CONFIG.rooms.telegraphDuration;
+    var minSep = (state.roomType === 'big') ? 96 : CONFIG.rooms.clusterMinSep;
+    var playerSafe = CONFIG.rooms.playerSafeDist;
+
+    var totalSlots = waveDef.clusters.length + waveDef.bigs.length;
+    var centers = pickClusterCenters(totalSlots, minSep, playerSafe, []);
+    var slotIdx = 0;
+
+    // 先布置每堆同种小怪（堆内围成紧凑多边形，不叠、不压主角、不侵占他堆）
+    for (var ci = 0; ci < waveDef.clusters.length; ci++) {
+      var cl = waveDef.clusters[ci];
+      var center = centers[slotIdx++] || { x: 210, y: 150 };
+      var clusterId = state.nextClusterUid++;
+      var def = CONFIG.monsters[cl.monsterId] || CONFIG.monsters.cactus;
+      var n = cl.count;
+      var ringR = n <= 3 ? 21 : (n === 4 ? 25 : (n === 5 ? 30 : 35));
+      var baseAng = randRange(0, Math.PI * 2);
+      for (var k = 0; k < n; k++) {
+        var a = baseAng + (k / n) * Math.PI * 2;
+        var mx = clamp(center.x + Math.cos(a) * ringR, CONFIG.wallThickness + 22, CONFIG.roomWidth - CONFIG.wallThickness - 22);
+        var my = clamp(center.y + Math.sin(a) * ringR, CONFIG.wallThickness + 26, CONFIG.roomHeight - CONFIG.wallThickness - 22);
+        var dToP = dist(mx, my, p.x, p.y);
+        var minSafeM = p.radius + 17 + 52;
+        if (dToP < minSafeM) {
+          var pa = dToP > 0.5 ? Math.atan2(my - p.y, mx - p.x) : -Math.PI / 2;
+          mx = clamp(p.x + Math.cos(pa) * minSafeM, CONFIG.wallThickness + 22, CONFIG.roomWidth - CONFIG.wallThickness - 22);
+          my = clamp(p.y + Math.sin(pa) * minSafeM, CONFIG.wallThickness + 26, CONFIG.roomHeight - CONFIG.wallThickness - 22);
+        }
+        state.spawnTelegraphs.push({
+          uid: nextUid++,
+          x: mx,
+          y: my,
+          clusterX: center.x,
+          clusterY: center.y,
+          clusterId: clusterId,
+          subWave: subWaveNum,
+          monsterId: def.id,
+          isBig: false,
+          radius: 17,
+          color: def.color,
+          timer: dur,
+          duration: dur
+        });
+      }
+    }
+
+    // 再布置大怪房里的重 10 大怪
+    for (var bi = 0; bi < waveDef.bigs.length; bi++) {
+      var bSpec = waveDef.bigs[bi];
+      var bcCenter = centers[slotIdx++] || { x: 210, y: 120 };
+      var bDef = CONFIG.monsters[bSpec.monsterId] || CONFIG.monsters.chili;
+      var bClusterId = state.nextClusterUid++;
+      var bx = clamp(bcCenter.x, CONFIG.wallThickness + 36, CONFIG.roomWidth - CONFIG.wallThickness - 36);
+      var by = clamp(bcCenter.y, CONFIG.wallThickness + 38, CONFIG.roomHeight - CONFIG.wallThickness - 36);
+      var bdToP = dist(bx, by, p.x, p.y);
+      var minSafeB = p.radius + 31 + 52;
+      if (bdToP < minSafeB) {
+        var bpa = bdToP > 0.5 ? Math.atan2(by - p.y, bx - p.x) : -Math.PI / 2;
+        bx = clamp(p.x + Math.cos(bpa) * minSafeB, CONFIG.wallThickness + 36, CONFIG.roomWidth - CONFIG.wallThickness - 36);
+        by = clamp(p.y + Math.sin(bpa) * minSafeB, CONFIG.wallThickness + 38, CONFIG.roomHeight - CONFIG.wallThickness - 36);
+      }
+      state.spawnTelegraphs.push({
+        uid: nextUid++,
+        x: bx,
+        y: by,
+        clusterX: bx,
+        clusterY: by,
+        clusterId: bClusterId,
+        subWave: subWaveNum,
+        monsterId: bDef.id,
+        isBig: true,
+        radius: 31,
+        color: bDef.color,
+        timer: dur,
+        duration: dur
+      });
+    }
+    return true;
+  }
+
+  function updateSpawnTelegraphs(dt) {
+    if (!state.spawnTelegraphs || state.spawnTelegraphs.length === 0) return;
+    var p = state.player;
+    for (var i = state.spawnTelegraphs.length - 1; i >= 0; i--) {
+      var tg = state.spawnTelegraphs[i];
+      tg.timer -= dt;
+      if (tg.timer <= 0) {
+        var sx = tg.x;
+        var sy = tg.y;
+        var minSafe = p.radius + tg.radius + 46;
+        var dToP = dist(sx, sy, p.x, p.y);
+        if (dToP < minSafe) {
+          var pushA = dToP > 0.5 ? Math.atan2(sy - p.y, sx - p.x) : -Math.PI / 2;
+          sx = clamp(p.x + Math.cos(pushA) * (minSafe + 6), CONFIG.wallThickness + tg.radius + 4, CONFIG.roomWidth - CONFIG.wallThickness - tg.radius - 4);
+          sy = clamp(p.y + Math.sin(pushA) * (minSafe + 6), CONFIG.wallThickness + tg.radius + 4, CONFIG.roomHeight - CONFIG.wallThickness - tg.radius - 4);
+        }
+        var m = spawnMonster(tg.monsterId, sx, sy, tg.isBig, 0, false);
+        m.clusterId = tg.clusterId;
+        m.subWave = tg.subWave;
+        m.safeTimer = 0.25;
+        m.squashX = 1.32;
+        m.squashY = 0.72;
+        addRing(m.x, m.y, 6, m.radius + 14, tg.color, 0.24, 3);
+        state.spawnTelegraphs.splice(i, 1);
+      }
+    }
+  }
+
+  function updateSnackRoom(dt) {
+    if (state.phase !== 'combat' || state.roomType !== 'snack' || !state.snackRoom) return;
+    var sr = state.snackRoom;
+    sr.timeLeft = Math.max(0, sr.timeLeft - dt);
+    if (!sr.doubled && sr.eatenWeight >= sr.targetWeight - 0.001) {
+      sr.doubled = true;
+      sfxWin();
+      addRing(state.player.x, state.player.y, 12, 95, '#F59E0B', 0.45, 5);
+      addFloatText(CONFIG.roomWidth * 0.5, 92, '吃够线了! 双份奖励达成!', '#B45309', 16);
+    }
+    if (sr.timeLeft > 0.8 && state.props.length <= CONFIG.rooms.snack.refillThresholdCount) {
+      spawnSnackPropsBatch(CONFIG.rooms.snack.refillBatchCount);
+      sr.refillCount++;
+      addFloatText(CONFIG.roomWidth * 0.5, 118, '新一波零食掉落!', '#0F766E', 14);
+    }
+    if (sr.timeLeft <= 0) {
+      completeCurrentRoomCombat();
+    }
+  }
+
+  function enterRoom(chapter, roomIndex, roomType, roomReward, monsterTypes, opts) {
+    opts = opts || {};
+    var chCfg = getChapterConfig(chapter);
+    var isBoss = (roomType === 'boss' || roomIndex > chCfg.roomsBeforeBoss);
+    var actualType = isBoss ? 'boss' : (roomType || 'normal');
+    var actualIdx = isBoss ? (chCfg.roomsBeforeBoss + 1) : clamp(roomIndex || 1, 1, chCfg.roomsBeforeBoss);
+    var actualReward = isBoss
+      ? (chapter < CONFIG.chapters.length ? 'boss_item' : 'final_win')
+      : (roomReward || pickRoomOneReward(chapter));
+    var actualMonsters = (actualType === 'normal' || actualType === 'big')
+      ? ((monsterTypes && monsterTypes.length > 0) ? monsterTypes.slice() : pickDistinctMonsterIds(actualType === 'big' ? 2 : 3, null))
+      : [];
+
+    state.phase = 'combat';
+    state.chapter = chapter;
+    state.roomIndex = actualIdx;
+    state.roomType = actualType;
+    state.roomReward = actualReward;
+    state.roomMonsterTypes = actualMonsters;
+    if (actualIdx === 1 && !opts.preserveChapterSnackFlag) {
+      state.chapterSnackUsed = false;
+    }
+    if (actualType === 'snack') {
+      state.chapterSnackUsed = true;
+    }
+
+    state.roomClearTimer = 0;
+    state.graceTimer = Math.max(state.graceTimer, 0.55);
+    state.subWaveIndex = 0;
+    state.subWaveTotal = 0;
+    state.subWavePlan = [];
+    state.spawnTelegraphs = [];
+    state.snackRoom = null;
+    state.rewardInfo = null;
+    state.doors = [];
+    state.fieldPickups = [];
+    state.skipGate = null;
     state.props = [];
     state.monsters = [];
-    state.boss = null;
-    state.bossEatFx = [];
-    state.fieldPickups = [];
-    state.skipGate = null;
-    state.spitQueue = [];
-
-    var p = state.player;
-    // 避开主角当前半场摆放，并保证与主角留足安全距离，防止刚摆出来压身或紧挨
-    var rowY = computeSafePickupRowY(p.y, 134, 376);
-    var pool = CONFIG.items.slice();
-    for (var i = pool.length - 1; i > 0; i--) {
-      var r = Math.floor(Math.random() * (i + 1));
-      var tmp = pool[i]; pool[i] = pool[r]; pool[r] = tmp;
-    }
-    var picks = pool.slice(0, 3);
-    var pickNames = picks.map(function (it) { return it.name; });
-    var xs = [88, 210, 332];
-    var colors = ['#7C3AED', '#2563EB', '#0D9488'];
-    for (var k = 0; k < picks.length; k++) {
-      var item = picks[k];
-      var curLv = state.items[item.id] || 0;
-      state.fieldPickups.push({
-        uid: nextUid++,
-        kind: 'item',
-        itemId: item.id,
-        name: item.name,
-        short: item.short,
-        subLabel: curLv > 0 ? ('Lv.' + curLv + '→' + (curLv + 1)) : '新道具',
-        candidateNames: pickNames,
-        color: colors[k % colors.length],
-        dark: '#1E1B4B',
-        x: xs[k],
-        y: rowY,
-        vx: 0,
-        vy: 0,
-        radius: 22,
-        pickupDelay: 0.40,
-        wobblePhase: k * 1.3,
-        beingPulled: false
-      });
-    }
-    pushPickupsAwayFromPlayer(state.fieldPickups, 76);
-    var actualRowY = state.fieldPickups[0] ? state.fieldPickups[0].y : rowY;
-    var titleY = actualRowY < 255 ? 84 : 430;
-    addFloatText(CONFIG.roomWidth * 0.5, titleY, '第 ' + state.wave + ' 波清空! 走到跟前碰一个道具', '#6D28D9', 14);
-    syncHeldPointerToState();
-    state.hudDirty = true;
-  }
-
-  function setupWaveShapePick(nextWave) {
-    state.phase = 'pick_shape';
-    state.pendingNextWave = nextWave;
-    state.fieldPickups = [];
-    state.skipGate = null;
-
-    var p = state.player;
-    var rowY = computeSafePickupRowY(p.y, 152, 358);
-    var placeTop = (rowY < 255);
-    var gateY = placeTop ? 62 : 448;
-
-    var ids = pickDistinctMonsterIds(3, p.bodyShape);
-    var xs = [94, 210, 326];
-    for (var i = 0; i < ids.length; i++) {
-      var def = CONFIG.monsters[ids[i]];
-      state.fieldPickups.push({
-        uid: nextUid++,
-        kind: 'shape',
-        monsterId: def.id,
-        name: def.name,
-        subLabel: def.shapeTitle + '·' + def.shapeTip,
-        color: def.color,
-        dark: def.dark,
-        x: xs[i],
-        y: rowY,
-        vx: 0,
-        vy: 0,
-        radius: 21,
-        pickupDelay: 0.42,
-        wobblePhase: i * 1.4,
-        beingPulled: false,
-        isStart: false
-      });
-    }
-    pushPickupsAwayFromPlayer(state.fieldPickups, 76);
-    // 跳过门同样防压身
-    if (Math.abs(p.y - gateY) < p.radius + 42) {
-      gateY = placeTop ? 448 : 62;
-    }
-    state.skipGate = {
-      x: CONFIG.roomWidth * 0.5,
-      y: gateY,
-      w: 176,
-      h: 44,
-      delay: 0.45,
-      label: nextWave === 3 ? '不换 · 直接打BOSS' : ('不换 · 进第 ' + nextWave + ' 波')
-    };
-    var hintY = placeTop ? 108 : 402;
-    addFloatText(CONFIG.roomWidth * 0.5, hintY, '走到跟前碰一只换形状，或走门继续', '#0F766E', 13);
-    syncHeldPointerToState();
-    state.hudDirty = true;
-  }
-
-  function setupWave(waveNum) {
-    state.phase = 'combat';
-    state.wave = waveNum;
-    state.waveClearTimer = 0;
-    state.graceTimer = Math.max(state.graceTimer, 0.65);
+    state.limbs = [];
     state.enemyProjs = [];
+    state.playerProjs = [];
+    state.beams = [];
     state.hazards = [];
     state.slimeEmitters = [];
     state.slimeRibbons = [];
-    state.floatTexts = [];
-    state.rings = [];
-    state.fieldPickups = [];
-    state.skipGate = null;
+    state.lightnings = [];
+    state.spitQueue = [];
     state.bossEatFx = [];
     state.boss = null;
-    // 确保进波次时主角一定有兜底形状（正常由开局选形状定好，调试跳波时兜底辣椒）
-    if (!state.player.bodyShape) {
-      state.player.bodyShape = 'chili';
-    }
-    // 把主角从角落稍微远离新怪刷新点，同时保证不贴墙
-    var p = state.player;
-    var padP = CONFIG.wallThickness + p.radius + 10;
-    p.x = clamp(p.x, padP, CONFIG.roomWidth - padP);
-    p.y = clamp(p.y, padP, CONFIG.roomHeight - padP);
+    state.floatTexts = [];
+    state.rings = [];
 
-    if (waveNum === 1) {
-      state.props = [];
-      state.monsters = [];
-      populateRoomProps(true);
-      // 420×510 第 1 波：8 只小怪 + 2 只大怪，分布在上中部，不叠在一起、不贴墙、离主角出生区安全
-      spawnMonster('cactus', 72,  112, false);
-      spawnMonster('chili',  348, 112, false);
-      spawnMonster('ice',    142, 166, false);
-      spawnMonster('saw',    278, 166, false);
-      spawnMonster('jelly',  68,  218, false);
-      spawnMonster('slime',  352, 218, false);
-      spawnMonster('jelly',  156, 268, false);
-      spawnMonster('cactus', 264, 268, false);
-      spawnMonster('chili',  150, 74,  true);
-      spawnMonster('ice',    270, 74,  true);
-      addFloatText(CONFIG.roomWidth * 0.5, 255, '第 1 波 · 面向吸怪!', '#B45309', 16);
-    } else if (waveNum === 2) {
-      state.props = [];
-      populateRoomProps(false);
-      state.monsters = [];
-      var order = CONFIG.monsterOrder;
-      for (var i = 0; i < order.length; i++) {
-        var ang = (i / order.length) * Math.PI * 2;
-        var mx = 210 + Math.cos(ang) * 132;
-        var my = 178 + Math.sin(ang) * 72;
-        spawnMonster(order[i], mx, my, false);
-      }
-      spawnMonster('jelly',  88,  270, false);
-      spawnMonster('slime',  332, 270, false);
-      spawnMonster('chili',  158, 292, false);
-      spawnMonster('saw',    262, 292, false);
-      spawnMonster('cactus', 102, 78,  true);
-      spawnMonster('saw',    210, 72,  true);
-      spawnMonster('chili',  318, 78,  true);
-      addFloatText(CONFIG.roomWidth * 0.5, 255, '第 2 波 · 大怪增援!', '#B45309', 16);
+    var p = state.player;
+    if (!p.bodyShape) p.bodyShape = 'chili';
+    // 主角从下方门口走进新房间，手指无需抬起
+    p.belly = [];
+    p.fullSpitTimer = -1;
+    p.sinceLastSwallow = 0;
+    recomputeBelly();
+    p.x = CONFIG.roomWidth * 0.5;
+    p.y = CONFIG.roomHeight - CONFIG.wallThickness - p.radius - 14;
+    p.vx = 0;
+    p.vy = 0;
+    if (!state.input.active || state.input.mag <= 0.01) {
+      p.facingAngle = -Math.PI / 2;
+      p.aimAngle = -Math.PI / 2;
+    }
+
+    var rec = {
+      uid: nextUid++,
+      chapter: state.chapter,
+      roomIndex: state.roomIndex,
+      roomLabel: formatRoomIdLabel(state.chapter, state.roomIndex),
+      roomType: state.roomType,
+      roomTypeName: CONFIG.roomTypeNames[state.roomType] || '普通房',
+      roomMonsterTypes: actualMonsters.slice(),
+      startTime: round1(state.elapsed),
+      endTime: null,
+      duration: 0,
+      rewardTaken: '',
+      chosenDoor: '',
+      limbsDropped: 0,
+      bossLimbsEaten: 0,
+      snackEaten: 0,
+      snackDoubled: false,
+      outcome: 'ongoing'
+    };
+    state.roomRecords.push(rec);
+    state.currentRoomRecord = rec;
+
+    if (actualType === 'normal' || actualType === 'big') {
+      populateRoomProps(actualType);
+      state.subWavePlan = buildSubWavePlan(actualType, state.chapter, actualMonsters);
+      state.subWaveTotal = state.subWavePlan.length;
+      scheduleNextSubWave(true);
+      var banner = formatRoomIdLabel(state.chapter, state.roomIndex) + ' ' + CONFIG.roomTypeNames[actualType];
+      addFloatText(CONFIG.roomWidth * 0.5, 250, banner, actualType === 'big' ? '#C2410C' : '#B45309', 16);
+    } else if (actualType === 'snack') {
+      state.snackRoom = {
+        duration: CONFIG.rooms.snack.duration,
+        timeLeft: CONFIG.rooms.snack.duration,
+        eatenWeight: 0,
+        targetWeight: CONFIG.rooms.snack.targetWeight,
+        doubled: false,
+        refillCount: 0
+      };
+      spawnSnackPropsBatch(CONFIG.rooms.snack.initialProps);
+      addFloatText(CONFIG.roomWidth * 0.5, 240, '零食房 · 15秒狂吃过线拿双份!', '#0F766E', 15);
     } else {
-      // 第 3 波：BOSS 战（420×510 布局，开场给杂物、2 根石墩和 4 只混搭小怪）
-      state.props = [];
-      state.monsters = [];
+      // BOSS 房：沿用现行 BOSS 战布局与 AI，按章节重量 350 / 520 / 700
       spawnProp('bench',  76,  384);
       spawnProp('bench',  344, 384);
       spawnProp('crate',  92,  286);
@@ -2550,24 +3162,338 @@
       spawnMonster('jelly',  342, 218, false);
       spawnMonster('chili',  152, 184, false);
       spawnMonster('saw',    268, 184, false);
-      // 若主角离 BOSS 刷新点太近，平顺挪到下方安全区
-      if (dist(p.x, p.y, CONFIG.roomWidth * 0.5, 118) < 130) {
-        p.y = 392;
-      }
-      spawnBoss();
+      spawnBoss(chCfg.bossWeight, chCfg.bossName);
     }
-    // 防止新刷的怪压在主角身上
-    for (var mi = 0; mi < state.monsters.length; mi++) {
-      var mon = state.monsters[mi];
-      var dToP = dist(p.x, p.y, mon.x, mon.y);
-      if (dToP < p.radius + mon.radius + 46) {
-        var pushA = dToP > 1 ? Math.atan2(mon.y - p.y, mon.x - p.x) : -Math.PI / 2;
-        mon.x = clamp(p.x + Math.cos(pushA) * (p.radius + mon.radius + 54), CONFIG.wallThickness + mon.radius + 4, CONFIG.roomWidth - CONFIG.wallThickness - mon.radius - 4);
-        mon.y = clamp(p.y + Math.sin(pushA) * (p.radius + mon.radius + 54), CONFIG.wallThickness + mon.radius + 4, CONFIG.roomHeight - CONFIG.wallThickness - mon.radius - 4);
-      }
-    }
-    logWaveEnter(waveNum);
+
+    logRoomEnter(rec);
     updateAutoAim();
+    syncHeldPointerToState();
+    if (!opts.skipSave) {
+      saveRoomEntrySnapshot();
+    }
+    state.hudDirty = true;
+  }
+
+  function completeCurrentRoomCombat() {
+    var rec = state.currentRoomRecord;
+    if (rec && rec.endTime === null) {
+      rec.endTime = round1(state.elapsed);
+      rec.duration = round1(Math.max(0, rec.endTime - rec.startTime));
+      rec.outcome = 'cleared';
+      if (state.roomType === 'snack' && state.snackRoom) {
+        rec.snackEaten = round1(state.snackRoom.eatenWeight);
+        rec.snackDoubled = !!state.snackRoom.doubled;
+      }
+      logRoomClear(rec);
+    }
+
+    var isDoubled = (state.roomType === 'snack' && state.snackRoom && state.snackRoom.doubled);
+    state.snackRoom = null;
+    state.spawnTelegraphs = [];
+    state.enemyProjs = [];
+    state.playerProjs = [];
+    state.beams = [];
+    state.hazards = [];
+    state.slimeEmitters = [];
+    state.slimeRibbons = [];
+    state.props = [];
+    state.monsters = [];
+    state.boss = null;
+    state.bossEatFx = [];
+    state.spitQueue = [];
+    state.roomClearTimer = 0;
+
+    setupRoomRewardPhase(state.roomReward, !!isDoubled, false);
+  }
+
+  function setupRoomRewardPhase(rewardType, doubled, isBossReward) {
+    state.phase = 'room_reward';
+    state.fieldPickups = [];
+    state.skipGate = null;
+    state.doors = [];
+    var rType = rewardType || 'item';
+    if (rType === 'boss_item') rType = 'item';
+
+    state.rewardInfo = {
+      rewardType: rType,
+      doubled: !!doubled,
+      remaining: (rType === 'item' && doubled) ? 2 : 1,
+      extraBonusItem: (doubled && (rType === 'shape' || rType === 'repair')),
+      isBossReward: !!isBossReward
+    };
+    spawnCurrentRewardPickups();
+    syncHeldPointerToState();
+    state.hudDirty = true;
+  }
+
+  function spawnCurrentRewardPickups() {
+    var info = state.rewardInfo;
+    if (!info) return;
+    state.fieldPickups = [];
+    state.skipGate = null;
+    var p = state.player;
+    var rType = info.rewardType;
+    var rowY = computeSafePickupRowY(p.y, 162, 348);
+
+    if (rType === 'item') {
+      var pool = CONFIG.items.slice();
+      for (var i = pool.length - 1; i > 0; i--) {
+        var r = Math.floor(Math.random() * (i + 1));
+        var tmp = pool[i]; pool[i] = pool[r]; pool[r] = tmp;
+      }
+      var picks = pool.slice(0, 3);
+      var pickNames = picks.map(function (it) { return it.name; });
+      var xs = [88, 210, 332];
+      var colors = ['#7C3AED', '#2563EB', '#0D9488'];
+      for (var k = 0; k < picks.length; k++) {
+        var item = picks[k];
+        var curLv = state.items[item.id] || 0;
+        state.fieldPickups.push({
+          uid: nextUid++,
+          kind: 'item',
+          itemId: item.id,
+          name: item.name,
+          short: item.short,
+          subLabel: curLv > 0 ? ('Lv.' + curLv + '→' + (curLv + 1)) : '新道具',
+          candidateNames: pickNames,
+          color: colors[k % colors.length],
+          dark: '#1E1B4B',
+          x: xs[k],
+          y: rowY,
+          vx: 0,
+          vy: 0,
+          radius: 22,
+          pickupDelay: 0.38,
+          wobblePhase: k * 1.3,
+          beingPulled: false
+        });
+      }
+      pushPickupsAwayFromPlayer(state.fieldPickups, 76);
+    } else if (rType === 'shape') {
+      var ids = pickDistinctMonsterIds(3, p.bodyShape);
+      var sxs = [94, 210, 326];
+      for (var si = 0; si < ids.length; si++) {
+        var def = CONFIG.monsters[ids[si]];
+        state.fieldPickups.push({
+          uid: nextUid++,
+          kind: 'shape',
+          monsterId: def.id,
+          name: def.name,
+          subLabel: def.shapeTitle + '·' + def.shapeTip,
+          color: def.color,
+          dark: def.dark,
+          x: sxs[si],
+          y: rowY,
+          vx: 0,
+          vy: 0,
+          radius: 21,
+          pickupDelay: 0.38,
+          wobblePhase: si * 1.4,
+          beingPulled: false,
+          isStart: false
+        });
+      }
+      pushPickupsAwayFromPlayer(state.fieldPickups, 76);
+      var actualY = state.fieldPickups[0] ? state.fieldPickups[0].y : rowY;
+      // 跳过门放在主角所在半场的对侧角落：既不压主角，也不挡住主角直线走去碰三只怪
+      var gateX = CONFIG.roomWidth * 0.5;
+      var gateY = (actualY < 255) ? 436 : 74;
+      var gateW = 160;
+      if (Math.abs(p.y - gateY) < p.radius + 54 && Math.abs(p.x - gateX) < gateW * 0.5 + p.radius + 36) {
+        gateX = (p.x < CONFIG.roomWidth * 0.5) ? 332 : 88;
+        gateW = 126;
+      }
+      state.skipGate = {
+        x: gateX,
+        y: gateY,
+        w: gateW,
+        h: 42,
+        delay: 0.42,
+        label: '不换·开门'
+      };
+    } else if (rType === 'repair') {
+      var missing = Math.max(0, p.maxBodyWeight - p.bodyWeight);
+      state.fieldPickups.push({
+        uid: nextUid++,
+        kind: 'repair',
+        name: '补零件',
+        short: '修',
+        subLabel: missing > 0 ? ('装回缺失 ' + missing + ' 件') : '零件已满',
+        color: '#059669',
+        dark: '#064E3B',
+        x: CONFIG.roomWidth * 0.5,
+        y: rowY,
+        vx: 0,
+        vy: 0,
+        radius: 24,
+        pickupDelay: 0.35,
+        wobblePhase: 0,
+        beingPulled: false
+      });
+      pushPickupsAwayFromPlayer(state.fieldPickups, 78);
+    } else if (rType === 'belly') {
+      var gain = CONFIG.rooms.bellyRewardAmount * (info.doubled ? 2 : 1);
+      state.fieldPickups.push({
+        uid: nextUid++,
+        kind: 'belly',
+        bellyGain: gain,
+        name: '肚量 +' + gain + (info.doubled ? ' (双份)' : ''),
+        short: '+' + gain,
+        subLabel: '上限 ' + p.bellyMax + ' → ' + (p.bellyMax + gain),
+        color: '#D97706',
+        dark: '#78350F',
+        x: CONFIG.roomWidth * 0.5,
+        y: rowY,
+        vx: 0,
+        vy: 0,
+        radius: 24,
+        pickupDelay: 0.35,
+        wobblePhase: 0,
+        beingPulled: false
+      });
+      pushPickupsAwayFromPlayer(state.fieldPickups, 78);
+    }
+    state.hudDirty = true;
+  }
+
+  function appendRoomRewardLogText(text) {
+    if (state.currentRoomRecord) {
+      state.currentRoomRecord.rewardTaken = state.currentRoomRecord.rewardTaken
+        ? (state.currentRoomRecord.rewardTaken + ' + ' + text)
+        : text;
+    }
+    logRoomRewardTaken(text);
+  }
+
+  function advanceAfterRewardTaken() {
+    var info = state.rewardInfo;
+    if (!info) {
+      setupDoorChoicePhase();
+      return;
+    }
+    if (info.rewardType === 'item' && info.remaining > 1) {
+      info.remaining--;
+      spawnCurrentRewardPickups();
+      addFloatText(CONFIG.roomWidth * 0.5, 92, '双份奖励 · 再选一件道具!', '#6D28D9', 14);
+      return;
+    }
+    if (info.extraBonusItem) {
+      info.extraBonusItem = false;
+      info.rewardType = 'item';
+      info.remaining = 1;
+      spawnCurrentRewardPickups();
+      addFloatText(CONFIG.roomWidth * 0.5, 92, '双份奖励 · 再送道具三选一!', '#6D28D9', 14);
+      return;
+    }
+    if (info.isBossReward) {
+      if (state.currentRoomRecord) {
+        state.currentRoomRecord.chosenDoor = '进入第' + (state.chapter + 1) + '章';
+        syncRoomRecordToLog(state.currentRoomRecord);
+      }
+      state.rewardInfo = null;
+      var nextCh = state.chapter + 1;
+      enterRoom(nextCh, 1, 'normal', pickRoomOneReward(nextCh), pickDistinctMonsterIds(3, null));
+      return;
+    }
+    state.rewardInfo = null;
+    setupDoorChoicePhase();
+  }
+
+  function pickDoorRewardTypes(doorTypes) {
+    var p = state.player;
+    var missingParts = p.bodyWeight < p.maxBodyWeight;
+    var basePool = ['item', 'belly', 'shape'];
+    if (missingParts) basePool.push('repair');
+
+    var chosen = [];
+    for (var i = 0; i < doorTypes.length; i++) {
+      var rType = doorTypes[i];
+      var candidates = (rType === 'snack')
+        ? ['item', 'belly']
+        : basePool.slice();
+      // 两扇门奖励绝不重复
+      candidates = candidates.filter(function (c) { return chosen.indexOf(c) < 0; });
+      if (candidates.length === 0) {
+        candidates = basePool.filter(function (c) { return chosen.indexOf(c) < 0; });
+      }
+      // 缺零件时补零件进入候选池（零件全满时绝不出现在门上）
+      if (missingParts && rType !== 'snack' && chosen.indexOf('repair') < 0 && Math.random() < 0.38) {
+        chosen.push('repair');
+      } else {
+        chosen.push(randPick(candidates));
+      }
+    }
+    return chosen;
+  }
+
+  function setupDoorChoicePhase() {
+    state.phase = 'pick_door';
+    state.fieldPickups = [];
+    state.skipGate = null;
+    state.doors = [];
+    var chCfg = getChapterConfig(state.chapter);
+    var p = state.player;
+
+    if (state.roomIndex >= chCfg.roomsBeforeBoss) {
+      // BOSS 前那一扇门只开一扇，画着 BOSS
+      var bossDoor = {
+        index: 0,
+        x: CONFIG.roomWidth * 0.5,
+        y: 74,
+        w: 190,
+        h: 96,
+        roomType: 'boss',
+        monsterTypes: [],
+        rewardType: state.chapter < CONFIG.chapters.length ? 'boss_item' : 'final_win',
+        bossWeight: chCfg.bossWeight,
+        bossName: chCfg.bossName,
+        delay: 0.38,
+        armed: true
+      };
+      if (Math.abs(p.x - bossDoor.x) <= bossDoor.w * 0.5 + p.radius + 10 && Math.abs(p.y - bossDoor.y) <= bossDoor.h * 0.5 + p.radius + 10) {
+        bossDoor.armed = false;
+      }
+      state.doors.push(bossDoor);
+    } else {
+      // 开两扇门：房间类型组合 + 怪种类预览 + 两种不同奖励
+      var offerSnack = !state.chapterSnackUsed && (Math.random() < 0.20);
+      var types;
+      if (offerSnack) {
+        var other = Math.random() < 0.45 ? 'normal' : 'big';
+        types = Math.random() < 0.5 ? ['snack', other] : [other, 'snack'];
+      } else {
+        var rRoll = Math.random();
+        if (rRoll < 0.50) {
+          types = Math.random() < 0.5 ? ['normal', 'big'] : ['big', 'normal'];
+        } else if (rRoll < 0.85) {
+          types = ['big', 'big'];
+        } else {
+          types = ['normal', 'normal'];
+        }
+      }
+      var rewards = pickDoorRewardTypes(types);
+      var xs = [116, 304];
+      for (var i = 0; i < 2; i++) {
+        var dt = types[i];
+        var mTypes = (dt === 'snack') ? [] : pickDistinctMonsterIds(dt === 'big' ? 2 : 3, null);
+        var door = {
+          index: i,
+          x: xs[i],
+          y: 74,
+          w: 148,
+          h: 96,
+          roomType: dt,
+          monsterTypes: mTypes,
+          rewardType: rewards[i],
+          delay: 0.38,
+          armed: true
+        };
+        if (Math.abs(p.x - door.x) <= door.w * 0.5 + p.radius + 10 && Math.abs(p.y - door.y) <= door.h * 0.5 + p.radius + 10) {
+          door.armed = false;
+        }
+        state.doors.push(door);
+      }
+    }
     syncHeldPointerToState();
     state.hudDirty = true;
   }
@@ -2774,7 +3700,7 @@
       w += p.belly[i].weight;
     }
     p.bellyWeight = round1(w);
-    p.bellyMax = CONFIG.player.bellyMax + state.items.extra_slot * 2;
+    p.bellyMax = CONFIG.player.bellyMax + (state.bellyBonus || 0) + state.items.extra_slot * 2;
     if (p.belly.length === 0 || p.bellyWeight <= 0.001) {
       p.burpUsedThisFill = false;
       p.fullSpitTimer = -1;
@@ -2999,6 +3925,9 @@
     p.belly.push(entry);
     p.sinceLastSwallow = 0;
     recomputeBelly();
+    if (state.roomType === 'snack' && state.snackRoom && entry.kind === 'prop' && (!entry.reabsorbBonus || entry.reabsorbBonus <= 1.001)) {
+      state.snackRoom.eatenWeight = round1(state.snackRoom.eatenWeight + entry.weight);
+    }
     logInhaleItem(getBellyItemLogName(entry), entry.weight);
     p.swallowPulse = 0.18;
     p.squashX = 1.28;
@@ -4423,6 +5352,9 @@
     };
     state.limbs.push(lb);
     state.stats.limbsDropped++;
+    if (state.currentRoomRecord) {
+      state.currentRoomRecord.limbsDropped = (state.currentRoomRecord.limbsDropped || 0) + 1;
+    }
     return lb;
   }
 
@@ -4634,7 +5566,43 @@
 
   function updateFieldPickups(dt) {
     var p = state.player;
-    // 跳过门：在波间换形状时走进去可直接保留当前形状进入下一波
+
+    // 选门阶段：走进任一扇门就切到下一间（手指不用抬）
+    if (state.phase === 'pick_door') {
+      for (var di = 0; di < state.doors.length; di++) {
+        var door = state.doors[di];
+        if (door.delay > 0) {
+          door.delay = Math.max(0, door.delay - dt);
+        }
+        var inside = Math.abs(p.x - door.x) <= door.w * 0.5 + p.radius * 0.35
+          && Math.abs(p.y - door.y) <= door.h * 0.5 + p.radius * 0.35;
+        if (!door.armed) {
+          if (!inside) door.armed = true;
+          continue;
+        }
+        if (door.delay <= 0 && inside) {
+          var rName = CONFIG.roomTypeNames[door.roomType] || door.roomType;
+          var rwDef = CONFIG.rewardDefs[door.rewardType];
+          var doorDesc = door.roomType === 'boss'
+            ? ('第' + state.chapter + '章BOSS房(重' + door.bossWeight + ')')
+            : (rName + '·' + (rwDef ? rwDef.short : door.rewardType));
+          if (state.currentRoomRecord) {
+            state.currentRoomRecord.chosenDoor = doorDesc;
+            syncRoomRecordToLog(state.currentRoomRecord);
+          }
+          logDoorChosen(doorDesc);
+          sfxMerge();
+          var nextIdx = door.roomType === 'boss'
+            ? (getChapterConfig(state.chapter).roomsBeforeBoss + 1)
+            : (state.roomIndex + 1);
+          enterRoom(state.chapter, nextIdx, door.roomType, door.rewardType, door.monsterTypes);
+          return;
+        }
+      }
+      return;
+    }
+
+    // 跳过门：换形状奖励时不想换就走过去开门
     if (state.skipGate) {
       var g = state.skipGate;
       if (g.delay > 0) {
@@ -4643,10 +5611,10 @@
         if (Math.abs(p.x - g.x) <= g.w * 0.5 + p.radius * 0.45 && Math.abs(p.y - g.y) <= g.h * 0.5 + p.radius * 0.45) {
           logShapePicked(null, false, true);
           var keepDef = p.bodyShape ? CONFIG.monsters[p.bodyShape] : null;
+          appendRoomRewardLogText('不换形状(保留' + (keepDef ? keepDef.name : '原形状') + ')');
           addPlayerStatusText('保留 ' + (keepDef ? keepDef.shapeTitle : '原形状'), '#0F766E', 13);
           sfxMerge();
-          var nextW = state.pendingNextWave || (state.wave + 1);
-          setupWave(nextW);
+          advanceAfterRewardTaken();
           return;
         }
       }
@@ -4673,8 +5641,12 @@
           addRing(p.x, p.y, p.radius, p.radius + 54, pk.color, 0.36, 5);
           addPlayerStatusText((pk.isStart ? '起手: ' : '换形状: ') + pk.name + '·' + pk.subLabel, pk.dark, 13);
           logShapePicked(pk.monsterId, pk.isStart, false);
-          var targetWave = pk.isStart ? 1 : (state.pendingNextWave || (state.wave + 1));
-          setupWave(targetWave);
+          if (pk.isStart) {
+            enterRoom(1, 1, 'normal', pickRoomOneReward(1), pickDistinctMonsterIds(3, null));
+          } else {
+            appendRoomRewardLogText('换形状:' + pk.name);
+            advanceAfterRewardTaken();
+          }
           return;
         } else if (pk.kind === 'item') {
           grantItem(pk.itemId, 'pick', pk.candidateNames);
@@ -4682,7 +5654,34 @@
           p.squashY = 0.74;
           sfxMerge();
           addRing(p.x, p.y, p.radius, p.radius + 54, '#7C3AED', 0.36, 5);
-          setupWaveShapePick(state.pendingNextWave || (state.wave + 1));
+          appendRoomRewardLogText('道具:' + pk.name + 'Lv.' + (state.items[pk.itemId] || 1));
+          advanceAfterRewardTaken();
+          return;
+        } else if (pk.kind === 'repair') {
+          var restored = Math.max(0, p.maxBodyWeight - p.bodyWeight);
+          p.parts = createFullMechaParts();
+          p.bodyWeight = p.maxBodyWeight;
+          state.limbs = [];
+          p.squashX = 1.32;
+          p.squashY = 0.74;
+          sfxMerge();
+          addRing(p.x, p.y, p.radius, p.radius + 56, '#059669', 0.38, 5);
+          addPlayerStatusText(restored > 0 ? ('零件全装回 +' + restored + '件!') : '零件已全满!', '#065F46', 14);
+          appendRoomRewardLogText('补零件(+' + restored + '件)');
+          state.hudDirty = true;
+          advanceAfterRewardTaken();
+          return;
+        } else if (pk.kind === 'belly') {
+          var gain = pk.bellyGain || CONFIG.rooms.bellyRewardAmount;
+          state.bellyBonus = (state.bellyBonus || 0) + gain;
+          recomputeBelly();
+          p.squashX = 1.32;
+          p.squashY = 0.74;
+          sfxMerge();
+          addRing(p.x, p.y, p.radius, p.radius + 56, '#D97706', 0.38, 5);
+          addPlayerStatusText('肚量 +' + gain + ' → 上限 ' + p.bellyMax, '#92400E', 14);
+          appendRoomRewardLogText('肚量+' + gain + '(上限' + p.bellyMax + ')');
+          advanceAfterRewardTaken();
           return;
         }
       }
@@ -5041,7 +6040,8 @@
       bossWeight: b.weight
     };
     state.boss = null;
-    cancelHeldPointer();
+    // 吞掉 BOSS 演出期间暂停移动输入，但保留按住的手指，前两章吞完不抬手就能直接领道具进下一章
+    syncHeldPointerToState();
     p.squashX = 1.48;
     p.squashY = 1.48;
     triggerHitStop(CONFIG.juice.hitStopBossSwallow);
@@ -5096,7 +6096,28 @@
       updateEffectsOnly(dt);
       if (state.bossSwallowAnim.timer >= state.bossSwallowAnim.duration) {
         state.bossSwallowAnim = null;
-        finishGame(true);
+        if (state.currentRoomRecord && state.currentRoomRecord.endTime === null) {
+          state.currentRoomRecord.endTime = round1(state.elapsed);
+          state.currentRoomRecord.duration = round1(Math.max(0, state.currentRoomRecord.endTime - state.currentRoomRecord.startTime));
+          state.currentRoomRecord.outcome = (state.chapter >= CONFIG.chapters.length) ? 'victory' : 'cleared';
+          logRoomClear(state.currentRoomRecord);
+        }
+        if (state.chapter < CONFIG.chapters.length) {
+          // 吞掉前两章 BOSS：给一次道具三选一，再进下一章（手指无需抬起）
+          state.enemyProjs = [];
+          state.playerProjs = [];
+          state.beams = [];
+          state.hazards = [];
+          state.slimeEmitters = [];
+          state.slimeRibbons = [];
+          state.props = [];
+          state.monsters = [];
+          state.bossEatFx = [];
+          state.spitQueue = [];
+          setupRoomRewardPhase('item', false, true);
+        } else {
+          finishGame(true);
+        }
       }
       return;
     }
@@ -5105,6 +6126,8 @@
     updateAutoAim();
     updateInhale(dt);
     updateSpitQueue(dt);
+    updateSpawnTelegraphs(dt);
+    updateSnackRoom(dt);
     updateProps(dt);
     updateLimbs(dt);
     updateMonsters(dt);
@@ -5115,7 +6138,7 @@
     updateHazards(dt);
     updateAutoAim();
     updateEffectsOnly(dt);
-    checkWaveProgression(dt);
+    checkRoomProgression(dt);
   }
 
   function updatePlayer(dt) {
@@ -5410,35 +6433,56 @@
   function bossTryEatOne(b) {
     var eatR = CONFIG.boss.eatRadius;
     var maxW = CONFIG.boss.eatMaxItemWeight;
+    var p = state.player;
+    var limbR = CONFIG.player.limbSuckRadius;
     var best = null;
     var bestD = Infinity;
     var bestKind = null;
 
-    for (var i = 0; i < state.props.length; i++) {
-      var pr = state.props[i];
-      if (!pr || pr.weight <= 0 || pr.weight >= maxW) continue;
-      if (pr.beingPulled) continue; // 正被玩家吸住的不抢
-      var d = dist(b.x, b.y, pr.x, pr.y);
-      if (d <= eatR && d < bestD) {
-        bestD = d;
-        best = pr;
-        bestKind = 'prop';
+    // 先吃身边 150 以内已经能捡、且没往主角身上飞的掉地零件
+    for (var li = 0; li < state.limbs.length; li++) {
+      var lb = state.limbs[li];
+      if (!lb || lb.weight <= 0 || lb.weight >= maxW) continue;
+      if (lb.pickupDelay > 0) continue; // 刚掉下来还不能捡的不吃
+      if (lb.beingPulled) continue;     // 正往主角身上飞的不吃
+      if (p.inhaling && dist(p.x, p.y, lb.x, lb.y) <= limbR + lb.radius) continue; // 本帧刚解延迟且已在主角吸回圈内，留给主角抢回
+      var ld = dist(b.x, b.y, lb.x, lb.y);
+      if (ld <= eatR && ld < bestD) {
+        bestD = ld;
+        best = lb;
+        bestKind = 'limb';
       }
     }
-    for (var j = 0; j < state.monsters.length; j++) {
-      var m = state.monsters[j];
-      if (!m || m.isBig || m.weight <= 0 || m.weight >= maxW) continue;
-      if (m.beingPulled) continue; // 正被玩家吸住的不抢
-      var md = dist(b.x, b.y, m.x, m.y);
-      if (md <= eatR && md < bestD) {
-        bestD = md;
-        best = m;
-        bestKind = 'monster';
+
+    if (!best) {
+      for (var i = 0; i < state.props.length; i++) {
+        var pr = state.props[i];
+        if (!pr || pr.weight <= 0 || pr.weight >= maxW) continue;
+        if (pr.beingPulled) continue; // 正被玩家吸住的不抢
+        var d = dist(b.x, b.y, pr.x, pr.y);
+        if (d <= eatR && d < bestD) {
+          bestD = d;
+          best = pr;
+          bestKind = 'prop';
+        }
+      }
+      for (var j = 0; j < state.monsters.length; j++) {
+        var m = state.monsters[j];
+        if (!m || m.isBig || m.weight <= 0 || m.weight >= maxW) continue;
+        if (m.beingPulled) continue; // 正被玩家吸住的不抢
+        var md = dist(b.x, b.y, m.x, m.y);
+        if (md <= eatR && md < bestD) {
+          bestD = md;
+          best = m;
+          bestKind = 'monster';
+        }
       }
     }
     if (!best) return false;
 
-    if (bestKind === 'prop') {
+    if (bestKind === 'limb') {
+      removeFromArray(state.limbs, best);
+    } else if (bestKind === 'prop') {
       removeFromArray(state.props, best);
     } else {
       removeFromArray(state.monsters, best);
@@ -5457,23 +6501,60 @@
 
     state.stats.bossEatenCount++;
     state.stats.bossWeightGained = round1(state.stats.bossWeightGained + actualGain);
-    logBossEat(best.name || (bestKind === 'monster' ? '小怪' : '杂物'), best.weight, actualGain, b.weight, b.eatCap);
+    if (bestKind === 'limb') {
+      state.stats.bossLimbsEaten = (state.stats.bossLimbsEaten || 0) + 1;
+      if (state.currentRoomRecord) {
+        state.currentRoomRecord.bossLimbsEaten = (state.currentRoomRecord.bossLimbsEaten || 0) + 1;
+      }
+    }
+    var eatenName = bestKind === 'limb'
+      ? (best.label || '零件')
+      : (best.name || (bestKind === 'monster' ? '小怪' : '杂物'));
+    logBossEat(eatenName, best.weight, actualGain, b.weight, b.eatCap, bestKind === 'limb');
 
-    // 东西飞进 BOSS 嘴里的视觉动画
-    state.bossEatFx.push({
-      startX: best.x,
-      startY: best.y,
-      color: bestKind === 'monster' ? CONFIG.monsters[best.monsterId].color : (best.color || '#DFC3A3'),
-      radius: Math.max(7, best.radius || 9),
-      timer: 0,
-      duration: 0.24
-    });
-    sfxSwallow(3, false, 0.7);
-    addRing(b.x, b.y, b.radius * 0.85, b.radius + 36, '#F59E0B', 0.28, 4);
-    if (actualGain > 0.01) {
-      addFloatText(b.x, b.y - b.radius - 16, '抢吃 +' + actualGain + ' 长胖!', '#B91C1C', 13);
+    // 东西飞进 BOSS 嘴里的视觉动画（零件保留真实机甲件外形与独立亮青轨迹，跟碎块/小怪一眼分清）
+    if (bestKind === 'limb') {
+      state.bossEatFx.push({
+        kind: 'limb',
+        partId: best.partId,
+        label: eatenName,
+        angle: best.angle || 0,
+        startX: best.x,
+        startY: best.y,
+        color: best.color || '#2563EB',
+        accent: best.accent || '#F8FAFC',
+        radius: Math.max(13, best.radius || 13),
+        timer: 0,
+        duration: 0.44
+      });
+      sfxSwallow(4, true, 0.85);
+      addRing(best.x, best.y, 10, 36, '#38BDF8', 0.32, 3.2);
+      addRing(b.x, b.y, b.radius * 0.85, b.radius + 44, '#38BDF8', 0.34, 4.2);
+      addRing(b.x, b.y, b.radius * 0.9, b.radius + 32, '#F59E0B', 0.28, 3.2);
+      spawnParticles(best.x, best.y, '#38BDF8', 9, 145, 0, Math.PI * 2);
+      if (actualGain > 0.01) {
+        addFloatText(b.x, b.y - b.radius - 18, '吃掉零件[' + eatenName + '] +' + actualGain + '!', '#DC2626', 14);
+      } else {
+        addFloatText(b.x, b.y - b.radius - 18, '吃掉零件[' + eatenName + '](顶上限)', '#92400E', 13);
+      }
+      addPlayerStatusText(eatenName + '被BOSS吃了!', '#DC2626', 14);
     } else {
-      addFloatText(b.x, b.y - b.radius - 16, '抢吃(已顶上限)', '#92400E', 12);
+      state.bossEatFx.push({
+        kind: bestKind,
+        startX: best.x,
+        startY: best.y,
+        color: bestKind === 'monster' ? CONFIG.monsters[best.monsterId].color : (best.color || '#DFC3A3'),
+        radius: Math.max(7, best.radius || 9),
+        timer: 0,
+        duration: 0.24
+      });
+      sfxSwallow(3, false, 0.7);
+      addRing(b.x, b.y, b.radius * 0.85, b.radius + 36, '#F59E0B', 0.28, 4);
+      if (actualGain > 0.01) {
+        addFloatText(b.x, b.y - b.radius - 16, '抢吃 +' + actualGain + ' 长胖!', '#B91C1C', 13);
+      } else {
+        addFloatText(b.x, b.y - b.radius - 16, '抢吃(已顶上限)', '#92400E', 12);
+      }
     }
     return true;
   }
@@ -6180,12 +7261,23 @@
     }
   }
 
-  function checkWaveProgression(dt) {
+  function checkRoomProgression(dt) {
     if (state.phase !== 'combat') return;
-    if (state.wave < 3 && !state.boss && state.monsters.length === 0) {
-      state.waveClearTimer += dt;
-      if (state.waveClearTimer >= 0.55) {
-        setupWaveItemPick(state.wave + 1);
+    if (state.roomType !== 'normal' && state.roomType !== 'big') return;
+
+    // 前一拨快清完（剩 <= 2 只且无未落地预告）立刻出下一拨，不用干等
+    if (state.subWaveIndex < state.subWaveTotal) {
+      if (state.spawnTelegraphs.length === 0 && state.monsters.length <= CONFIG.rooms.nextSubWaveTriggerLeft) {
+        scheduleNextSubWave(false);
+      }
+      return;
+    }
+
+    // 所有拨次出完且怪全部清光 → 进奖励阶段
+    if (!state.boss && state.spawnTelegraphs.length === 0 && state.monsters.length === 0) {
+      state.roomClearTimer += dt;
+      if (state.roomClearTimer >= 0.45) {
+        completeCurrentRoomCombat();
       }
     }
   }
@@ -6215,28 +7307,59 @@
     return null;
   }
 
+  function renderEndRoomsList() {
+    if (!endRoomsBoxEl) return;
+    var list = state.roomRecords || [];
+    if (list.length === 0) {
+      endRoomsBoxEl.innerHTML = '<div class="end-room-line">暂无房间记录</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      var cls = 'end-room-line' + (r.outcome === 'defeat' ? ' fatal' : (r.outcome === 'victory' ? ' win' : ''));
+      var parts = [r.roomLabel + ' ' + r.roomTypeName, fmtSec(r.duration || 0), '掉' + (r.limbsDropped || 0) + '件'];
+      if (r.bossLimbsEaten > 0) parts.push('被BOSS吃' + r.bossLimbsEaten + '件');
+      if (r.rewardTaken) parts.push('拿:' + r.rewardTaken);
+      if (r.chosenDoor) parts.push('选:' + r.chosenDoor);
+      if (r.outcome === 'defeat') parts.push('【阵亡】');
+      else if (r.outcome === 'victory') parts.push('【通关】');
+      html += '<div class="' + cls + '">' + parts.join(' · ') + '</div>';
+    }
+    endRoomsBoxEl.innerHTML = html;
+  }
+
   function finishGame(isWin) {
     state.mode = isWin ? 'victory' : 'defeat';
     cancelHeldPointer();
     clearAllPullFlags();
+    // 死了或通关以后清除存档，不再有「接着打」
+    clearSavedRun();
     if (!isWin && state.stats.bossStartTime !== null && state.stats.bossDuration === 0) {
       state.stats.bossDuration = round1(state.elapsed - state.stats.bossStartTime);
     }
     finalizeRunLog(isWin ? 'victory' : 'defeat');
     clearCopyFeedback(endCopyFeedbackEl);
-    endTitleEl.textContent = isWin ? '一口吞掉！大获全胜！' : '零件掉光，机体散架啦！';
+    var endLoc = formatRoomLongName(state.chapter, state.roomIndex, state.roomType);
+    endTitleEl.textContent = isWin ? '三章通关！大获全胜！' : '零件掉光，机体散架啦！';
     endSubEl.textContent = isWin
-      ? '你把铁肚大王打轻后整个吞进了机甲肚罐！'
-      : '小怪/小弹/BOSS平时蹭到：有货掉最后2重、空肚掉2件；BOSS冲撞：撞空肚子再飞3件，空肚掉5件。掉地上的零件不分前后靠近就能吸回！';
-    document.getElementById('statTime').textContent = Math.max(1, Math.round(state.elapsed)) + 's';
-    document.getElementById('statDmg').textContent = String(round1(state.stats.totalDamage));
-    document.getElementById('statCombos').textContent = String(Object.keys(state.stats.combosUsed).length);
-    document.getElementById('statItems').textContent = String(state.stats.itemsPicked);
+      ? '三章铁肚大王全部吞进机甲肚罐！'
+      : ('最后阵亡于 ' + endLoc + '。掉地零件靠近就能吸回，缺零件记得选补零件门！');
+    var totalSec = Math.max(1, Math.round(state.elapsed));
+    var minPart = Math.floor(totalSec / 60);
+    var secPart = totalSec % 60;
+    document.getElementById('statTime').textContent = minPart > 0 ? (minPart + '分' + (secPart < 10 ? '0' : '') + secPart + '秒') : (totalSec + 's');
+    document.getElementById('statProgress').textContent = isWin ? '3章通关' : formatRoomIdLabel(state.chapter, state.roomIndex);
+    document.getElementById('statLimbs').textContent = String(state.stats.limbsDropped || 0);
+    document.getElementById('statBossLimbs').textContent = String(state.stats.bossLimbsEaten || 0) + '件';
+    document.getElementById('statItems').textContent = String(state.stats.itemsPicked || 0);
+    renderEndRoomsList();
     endOverlay.classList.add('show');
     state.hudDirty = true;
   }
 
   function startNewRun() {
+    clearSavedRun();
     startOverlay.classList.remove('show');
     endOverlay.classList.remove('show');
     labOverlay.classList.remove('show');
@@ -6251,6 +7374,55 @@
     updateHUD();
   }
 
+  function continueSavedRun() {
+    var saved = loadSavedRun();
+    if (!saved) {
+      startNewRun();
+      return;
+    }
+    startOverlay.classList.remove('show');
+    endOverlay.classList.remove('show');
+    labOverlay.classList.remove('show');
+    logOverlay.classList.remove('show');
+    clearCopyFeedback(endCopyFeedbackEl);
+    clearCopyFeedback(logCopyFeedbackEl);
+    cancelHeldPointer();
+    startRunLog();
+    state = createFreshState();
+    state.mode = 'playing';
+    state.chapterSnackUsed = !!saved.chapterSnackUsed;
+    state.bellyBonus = saved.bellyBonus || 0;
+    state.elapsed = saved.elapsed || 0;
+    state.items = Object.assign({ bounce: 0, reabsorb: 0, extra_slot: 0, burp: 0, merge: 0 }, saved.items || {});
+    if (saved.stats) {
+      state.stats = Object.assign(state.stats, saved.stats);
+      state.stats.combosUsed = Object.assign({}, saved.stats.combosUsed || {});
+    }
+    state.player.bodyShape = saved.bodyShape;
+    state.player.bodyWeight = clamp(saved.bodyWeight, 1, state.player.maxBodyWeight);
+    state.player.parts = clonePartsMap(saved.parts);
+    state.roomRecords = cloneRoomRecords(saved.completedRoomRecords);
+    if (currentRunLog) {
+      currentRunLog.rooms = cloneRoomRecords(saved.completedRoomRecords);
+    }
+    recomputeBelly();
+    enterRoom(saved.chapter, saved.roomIndex, saved.roomType, saved.roomReward, saved.roomMonsterTypes, {
+      preserveChapterSnackFlag: true
+    });
+    updateHUD();
+  }
+
+  function exitToStartMenu() {
+    cancelHeldPointer();
+    clearAllPullFlags();
+    labOverlay.classList.remove('show');
+    logOverlay.classList.remove('show');
+    endOverlay.classList.remove('show');
+    state.mode = 'title';
+    refreshStartOverlayButtons();
+    startOverlay.classList.add('show');
+  }
+
   /* =========================================================================
    * 渲染层（严格层级隔离 + 敌我色/形/明度三分离，320宽与灰度下仍一眼可辨）
    * ========================================================================= */
@@ -6263,9 +7435,11 @@
 
     // 1. 地面与场景底层
     drawArena(W, H);
+    drawEntryDoorMat(W, H);
     drawSlimeRibbons();
     drawHazards();
     drawProps();
+    drawSpawnTelegraphs();
     drawInhaleRing();
     drawAimSightline();
     drawFieldPickups();
@@ -6290,6 +7464,7 @@
     drawParticles();
     drawFloatTexts();
     drawBossWeightBar(W);
+    drawSnackRoomBar(W);
 
     ctx.restore();
 
@@ -6891,6 +8066,219 @@
     }
   }
 
+  function drawEntryDoorMat(W, H) {
+    if (state.phase === 'start_shape') return;
+    var wt = CONFIG.wallThickness;
+    ctx.save();
+    ctx.fillStyle = 'rgba(180, 138, 96, 0.28)';
+    ctx.strokeStyle = 'rgba(180, 138, 96, 0.52)';
+    ctx.lineWidth = 2;
+    drawRoundRect(W * 0.5 - 38, H - wt - 8, 76, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSpawnTelegraphs() {
+    if (!state.spawnTelegraphs || state.spawnTelegraphs.length === 0) return;
+    for (var i = 0; i < state.spawnTelegraphs.length; i++) {
+      var tg = state.spawnTelegraphs[i];
+      var progress = 1 - clamp(tg.timer / Math.max(0.01, tg.duration), 0, 1);
+      var r = tg.radius;
+      ctx.save();
+      ctx.translate(tg.x, tg.y);
+
+      // 地面柔光预警底圈
+      ctx.globalAlpha = 0.16 + progress * 0.24;
+      ctx.fillStyle = tg.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 外圈脉冲实/虚环
+      ctx.globalAlpha = 0.55 + progress * 0.45;
+      ctx.strokeStyle = tg.color;
+      ctx.lineWidth = tg.isBig ? 3.2 : 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 收缩汇聚环，提示即将冒出
+      var shrinkR = Math.max(4, (r + 14) * (1 - progress * 0.65));
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 中心亮标
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(0, 0, tg.isBig ? 6 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawDoors() {
+    if (!state.doors || state.doors.length === 0) return;
+    var pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 5.5);
+    var headerColors = {
+      normal: { bg: '#D97706', border: '#92400E', card: '#FFFBF0' },
+      big:    { bg: '#DC2626', border: '#991B1B', card: '#FFF5F5' },
+      snack:  { bg: '#0D9488', border: '#115E59', card: '#F0FDFA' },
+      boss:   { bg: '#9F1239', border: '#4C0519', card: '#FFF1F2' }
+    };
+
+    for (var i = 0; i < state.doors.length; i++) {
+      var d = state.doors[i];
+      var pal = headerColors[d.roomType] || headerColors.normal;
+      var left = d.x - d.w * 0.5;
+      var top = d.y - d.h * 0.5;
+      var ready = (d.delay <= 0 && d.armed);
+
+      ctx.save();
+      // 门框阴影与拱门卡片底板
+      ctx.fillStyle = pal.card;
+      ctx.strokeStyle = ready ? pal.border : '#94A3B8';
+      ctx.lineWidth = ready ? (3 + pulse * 1.1) : 2.2;
+      drawRoundRect(left, top, d.w, d.h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // 顶部房间类型色带
+      ctx.fillStyle = ready ? pal.bg : '#94A3B8';
+      drawRoundRect(left + 2, top + 2, d.w - 4, 22, 11);
+      ctx.fill();
+      ctx.font = '900 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF';
+      var titleTxt = d.roomType === 'boss'
+        ? ('第' + state.chapter + '章 BOSS')
+        : (CONFIG.roomTypeNames[d.roomType] || '普通房');
+      ctx.fillText(titleTxt, d.x, top + 13);
+
+      // 中段：画下一间有什么怪 / 零食 / BOSS
+      var midY = top + 45;
+      if (d.roomType === 'boss') {
+        // 画迷你 BOSS 图标 + 重量
+        ctx.save();
+        ctx.translate(d.x - 36, midY);
+        ctx.fillStyle = '#D91B49';
+        ctx.strokeStyle = '#4C0519';
+        ctx.lineWidth = 2;
+        drawRoundRect(-13, -11, 26, 22, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.moveTo(-7, -11); ctx.lineTo(-5, -17); ctx.lineTo(0, -13); ctx.lineTo(5, -17); ctx.lineTo(7, -11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.font = '900 13px sans-serif';
+        ctx.fillStyle = '#881337';
+        ctx.fillText('重 ' + d.bossWeight, d.x + 18, midY + 1);
+      } else if (d.roomType === 'snack') {
+        // 画迷你木箱 + 板凳 + 15秒
+        ctx.save();
+        ctx.translate(d.x - 32, midY);
+        ctx.fillStyle = '#C68B59';
+        ctx.strokeStyle = '#7B4B2A';
+        ctx.lineWidth = 1.8;
+        drawRoundRect(-10, -10, 20, 20, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#DFC3A3';
+        ctx.beginPath();
+        ctx.arc(16, 4, 5.5, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.font = '900 12px sans-serif';
+        ctx.fillStyle = '#0F766E';
+        ctx.fillText('15秒 · 杂物', d.x + 20, midY + 1);
+      } else {
+        var mList = d.monsterTypes || [];
+        var cnt = Math.min(3, mList.length);
+        var spacing = cnt === 2 ? 38 : 34;
+        var startX = d.x - ((cnt - 1) * spacing) * 0.5;
+        for (var mi = 0; mi < cnt; mi++) {
+          var mDef = CONFIG.monsters[mList[mi]];
+          if (!mDef) continue;
+          var isBigIcon = (d.roomType === 'big' && mi === 0);
+          var mr = isBigIcon ? 12.5 : 9.5;
+          var mx = startX + mi * spacing;
+          ctx.save();
+          ctx.translate(mx, midY);
+          ctx.fillStyle = mDef.color;
+          ctx.strokeStyle = isBigIcon ? '#1E293B' : mDef.dark;
+          ctx.lineWidth = isBigIcon ? 2.5 : 1.8;
+          drawMonsterShape(mDef, mr, state.elapsed * 2 + mi);
+          ctx.fillStyle = '#1F2937';
+          ctx.beginPath();
+          ctx.arc(-mr * 0.26, -mr * 0.12, 1.5, 0, Math.PI * 2);
+          ctx.arc(mr * 0.26, -mr * 0.12, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          if (isBigIcon) {
+            drawWeightTag(mx + 10, midY - 10, '大', true, 9);
+          }
+        }
+      }
+
+      // 底部奖励胶囊（只靠图 + 两三个字一眼看懂）
+      var rwDef = CONFIG.rewardDefs[d.rewardType] || CONFIG.rewardDefs.item;
+      var pillW = d.w - 18;
+      var pillH = 22;
+      var pillX = d.x - pillW * 0.5;
+      var pillY = top + d.h - pillH - 6;
+      ctx.fillStyle = rwDef.bg;
+      ctx.strokeStyle = rwDef.color;
+      ctx.lineWidth = 1.8;
+      drawRoundRect(pillX, pillY, pillW, pillH, 11);
+      ctx.fill(); ctx.stroke();
+
+      // 迷你奖励图标
+      var ix = pillX + 16;
+      var iy = pillY + pillH * 0.5;
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.fillStyle = rwDef.color;
+      if (d.rewardType === 'item' || d.rewardType === 'boss_item') {
+        ctx.beginPath();
+        ctx.moveTo(0, -6); ctx.lineTo(6, 0); ctx.lineTo(0, 6); ctx.lineTo(-6, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (d.rewardType === 'belly') {
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (d.rewardType === 'repair') {
+        ctx.fillRect(-5, -2, 10, 4);
+        ctx.fillRect(-2, -5, 4, 10);
+      } else if (d.rewardType === 'shape') {
+        ctx.beginPath();
+        ctx.moveTo(0, -6); ctx.lineTo(6, 5); ctx.lineTo(-6, 5);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-6, 4); ctx.lineTo(-4, -5); ctx.lineTo(0, -1); ctx.lineTo(4, -5); ctx.lineTo(6, 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.font = '900 11.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = rwDef.color;
+      ctx.fillText(rwDef.short, d.x + 7, iy + 0.5);
+      ctx.restore();
+    }
+  }
+
   function drawFieldPickups() {
     if (state.phase === 'combat') return;
 
@@ -6899,26 +8287,65 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (state.phase === 'start_shape') {
-      drawRoundRect(70, 28, CONFIG.roomWidth - 140, 30, 15);
-      ctx.fillStyle = 'rgba(255, 253, 249, 0.92)';
+      drawRoundRect(64, 28, CONFIG.roomWidth - 128, 30, 15);
+      ctx.fillStyle = 'rgba(255, 253, 249, 0.94)';
       ctx.strokeStyle = '#0D9488';
       ctx.lineWidth = 2;
       ctx.fill(); ctx.stroke();
       ctx.font = '800 13px sans-serif';
       ctx.fillStyle = '#0F766E';
       ctx.fillText('开局选起手形状 · 走到跟前碰一只', CONFIG.roomWidth * 0.5, 43);
-    } else if (state.phase === 'pick_item') {
-      var iy = (state.fieldPickups[0] && state.fieldPickups[0].y < 255) ? 42 : (CONFIG.roomHeight - 44);
-      drawRoundRect(64, iy - 15, CONFIG.roomWidth - 128, 30, 15);
-      ctx.fillStyle = 'rgba(255, 253, 249, 0.92)';
-      ctx.strokeStyle = '#7C3AED';
+    } else if (state.phase === 'room_reward' && state.rewardInfo) {
+      var rInfo = state.rewardInfo;
+      var firstY = state.fieldPickups[0] ? state.fieldPickups[0].y : 180;
+      var iy = (firstY < 255) ? 42 : (CONFIG.roomHeight - 44);
+      if (state.skipGate && Math.abs(iy - state.skipGate.y) < 42) {
+        iy = (iy < 255) ? (CONFIG.roomHeight - 44) : 42;
+      }
+      var titleTxt = '清房奖励 · 走到跟前碰一下领取';
+      var bColor = '#7C3AED';
+      if (rInfo.rewardType === 'item') {
+        titleTxt = rInfo.isBossReward
+          ? 'BOSS 奖励 · 道具三选一（选完进下一章）'
+          : (rInfo.doubled ? ('双份奖励 · 道具三选一（剩 ' + rInfo.remaining + ' 次）') : '道具三选一 · 走到跟前碰一个');
+        bColor = '#7C3AED';
+      } else if (rInfo.rewardType === 'shape') {
+        titleTxt = '换形状 · 碰一只换掉，不想换就走门';
+        bColor = '#0D9488';
+      } else if (rInfo.rewardType === 'repair') {
+        titleTxt = '补零件 · 走过去把缺的全装回来';
+        bColor = '#059669';
+      } else if (rInfo.rewardType === 'belly') {
+        titleTxt = rInfo.doubled ? '双份肚量奖励 · 走过去永久 +4' : '肚量奖励 · 走过去永久 +2';
+        bColor = '#D97706';
+      }
+      drawRoundRect(40, iy - 15, CONFIG.roomWidth - 80, 30, 15);
+      ctx.fillStyle = 'rgba(255, 253, 249, 0.94)';
+      ctx.strokeStyle = bColor;
+      ctx.lineWidth = 2;
+      ctx.fill(); ctx.stroke();
+      ctx.font = '800 12.5px sans-serif';
+      ctx.fillStyle = bColor;
+      ctx.fillText(titleTxt, CONFIG.roomWidth * 0.5, iy);
+    } else if (state.phase === 'pick_door') {
+      var isBossDoor = state.doors.length === 1 && state.doors[0].roomType === 'boss';
+      var dy = 148;
+      drawRoundRect(56, dy - 15, CONFIG.roomWidth - 112, 30, 15);
+      ctx.fillStyle = 'rgba(255, 253, 249, 0.94)';
+      ctx.strokeStyle = isBossDoor ? '#BE123C' : '#B45309';
       ctx.lineWidth = 2;
       ctx.fill(); ctx.stroke();
       ctx.font = '800 13px sans-serif';
-      ctx.fillStyle = '#5B21B6';
-      ctx.fillText('走到跟前碰一个道具（三选一）', CONFIG.roomWidth * 0.5, iy);
+      ctx.fillStyle = isBossDoor ? '#9F1239' : '#92400E';
+      ctx.fillText(isBossDoor ? '走进 BOSS 房门迎战本章 BOSS' : '选一扇门 · 走进去进入下一间', CONFIG.roomWidth * 0.5, dy);
     }
     ctx.restore();
+
+    // 选门阶段画两扇门或 BOSS 门
+    if (state.phase === 'pick_door') {
+      drawDoors();
+      return;
+    }
 
     // 不换形状跳过门
     if (state.skipGate) {
@@ -6940,7 +8367,7 @@
       ctx.restore();
     }
 
-    // 三个场内选项（怪或道具）
+    // 场内奖励或形状选项
     for (var i = 0; i < state.fieldPickups.length; i++) {
       var pk = state.fieldPickups[i];
       var bob = Math.sin(pk.wobblePhase) * 3.5;
@@ -6948,7 +8375,11 @@
       ctx.translate(pk.x, pk.y + bob);
 
       // 柔和底座光环
-      ctx.fillStyle = pk.kind === 'item' ? 'rgba(124, 58, 237, 0.14)' : 'rgba(20, 184, 166, 0.14)';
+      var auraFill = 'rgba(20, 184, 166, 0.14)';
+      if (pk.kind === 'item') auraFill = 'rgba(124, 58, 237, 0.14)';
+      else if (pk.kind === 'repair') auraFill = 'rgba(5, 150, 105, 0.16)';
+      else if (pk.kind === 'belly') auraFill = 'rgba(217, 119, 6, 0.16)';
+      ctx.fillStyle = auraFill;
       ctx.strokeStyle = pk.beingPulled ? '#0EA5E9' : pk.color;
       ctx.lineWidth = pk.beingPulled ? 3.2 : 2.2;
       ctx.beginPath();
@@ -6967,6 +8398,29 @@
         ctx.arc(-pk.radius * 0.28, -pk.radius * 0.14, 2.8, 0, Math.PI * 2);
         ctx.arc(pk.radius * 0.28, -pk.radius * 0.14, 2.8, 0, Math.PI * 2);
         ctx.fill();
+      } else if (pk.kind === 'repair') {
+        // 补零件医疗/维修箱图标（绿底白十字）
+        ctx.fillStyle = '#059669';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        drawRoundRect(-pk.radius * 0.88, -pk.radius * 0.82, pk.radius * 1.76, pk.radius * 1.64, 9);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(-10, -3.5, 20, 7);
+        ctx.fillRect(-3.5, -10, 7, 20);
+      } else if (pk.kind === 'belly') {
+        // 肚量扩展罐图标（金橙圆罐 +2 / +4）
+        ctx.fillStyle = '#F59E0B';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, pk.radius * 0.92, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.font = '900 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(pk.short || '+2', 0, 1);
       } else {
         // 道具菱形/圆角块
         ctx.fillStyle = pk.color;
@@ -6984,21 +8438,137 @@
       ctx.restore();
 
       // 选项文字标签（自动防出框）
-      var lx = clamp(pk.x, CONFIG.wallThickness + 46, CONFIG.roomWidth - CONFIG.wallThickness - 46);
+      var lx = clamp(pk.x, CONFIG.wallThickness + 52, CONFIG.roomWidth - CONFIG.wallThickness - 52);
       drawWeightTag(lx, pk.y + pk.radius + 22, pk.name, true, 12);
       drawWeightTag(lx, pk.y + pk.radius + 37, pk.subLabel, true, 10.5);
+    }
+  }
+
+  function drawMechaPartShape(partId) {
+    ctx.strokeStyle = '#1E1B18';
+    ctx.lineWidth = 2.4;
+
+    if (partId === 'leftArm' || partId === 'rightArm') {
+      // 掉在地上的钴蓝机械臂 + 亮白钳爪
+      ctx.fillStyle = '#2563EB';
+      drawRoundRect(-10, -4.5, 13, 9, 3);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.moveTo(3, -5); ctx.lineTo(12, -7); ctx.lineTo(10, -1.5);
+      ctx.lineTo(10, 1.5); ctx.lineTo(12, 7); ctx.lineTo(3, 5);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (partId === 'leftLeg' || partId === 'rightLeg') {
+      // 掉在地上的深蓝灰履带腿 + 青蓝护脚
+      ctx.fillStyle = '#1E293B';
+      drawRoundRect(-10, -6, 20, 12, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(-4, -4, 8, 8);
+    } else if (partId === 'leftShoulder' || partId === 'rightShoulder') {
+      // 青绿肩甲块
+      ctx.fillStyle = '#14B8A6';
+      drawRoundRect(-9, -6, 18, 12, 4);
+      ctx.fill(); ctx.stroke();
+    } else if (partId === 'leftAntenna') {
+      // 冰蓝天线杆 + 深蓝顶球
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(-2, -10, 4, 16);
+      ctx.strokeRect(-2, -10, 4, 16);
+      ctx.fillStyle = '#1E3A8A';
+      ctx.beginPath(); ctx.arc(0, -10, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (partId === 'rightLight') {
+      // 探照灯筒
+      ctx.fillStyle = '#2563EB';
+      drawRoundRect(-7, -6, 14, 12, 3);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#E0F2FE';
+      ctx.beginPath(); ctx.arc(4, 0, 4, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // 背甲罐 / 核心块
+      ctx.fillStyle = '#1E3A8A';
+      drawRoundRect(-9, -7, 18, 14, 4);
+      ctx.fill(); ctx.stroke();
     }
   }
 
   function drawBossEatFx() {
     var b = state.boss;
     if (!b || state.bossEatFx.length === 0) return;
+    var mx = b.x;
+    var my = b.y + b.radius * 0.24;
     for (var i = 0; i < state.bossEatFx.length; i++) {
       var fx = state.bossEatFx[i];
       var t = clamp(fx.timer / fx.duration, 0, 1);
+
+      if (fx.kind === 'limb') {
+        var lEase = 0.25 * t + 0.75 * t * t;
+        var lx = fx.startX + (mx - fx.startX) * lEase;
+        var ly = fx.startY + (my - fx.startY) * lEase - Math.sin(t * Math.PI) * 26;
+        var prevT = Math.max(0, t - 0.28);
+        var prevEase = 0.25 * prevT + 0.75 * prevT * prevT;
+        var tx = fx.startX + (mx - fx.startX) * prevEase;
+        var ty = fx.startY + (my - fx.startY) * prevEase - Math.sin(prevT * Math.PI) * 26;
+        var scale = Math.max(0.62, 1.24 - t * 0.52);
+
+        ctx.save();
+        // 指向 BOSS 嘴部的警示牵引虚线 + 亮青拖尾，与碎块/小怪的粉红细线一眼区分
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.58)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(mx, my);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+
+        // 零件外侧亮白底光晕 + 亮青/红警戒双环，保证飞过 BOSS 红色身体也清晰醒目
+        ctx.translate(lx, ly);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 17 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0284C7';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 21 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.scale(scale, scale);
+        ctx.rotate((fx.angle || 0) + t * 8.5);
+        drawMechaPartShape(fx.partId);
+        ctx.restore();
+
+        if (t < 0.9) {
+          drawWeightTag(lx, ly - 24 * scale, (fx.label || '零件') + '被吃!', true, 11);
+        }
+        continue;
+      }
+
       var ease = t * t;
-      var mx = b.x;
-      var my = b.y + b.radius * 0.22;
       var x = fx.startX + (mx - fx.startX) * ease;
       var y = fx.startY + (my - fx.startY) * ease - Math.sin(t * Math.PI) * 18;
       var r = fx.radius * Math.max(0.25, 1 - t * 0.7);
@@ -7220,69 +8790,38 @@
   }
 
   function drawLimbs() {
+    var b = state.boss;
+    var eatR = CONFIG.boss.eatRadius;
     for (var i = 0; i < state.limbs.length; i++) {
       var lb = state.limbs[i];
       // 最后 1.6 秒快速闪烁提示快报废了
       if (lb.life < 1.6 && Math.floor(lb.life * 14) % 2 === 0) continue;
 
+      var bossDanger = !!(b && b.isEating && lb.pickupDelay <= 0 && !lb.beingPulled && dist(b.x, b.y, lb.x, lb.y) <= eatR);
+
       ctx.save();
       ctx.translate(lb.x, lb.y);
 
+      // BOSS 张嘴抢吃且该零件在 150 危险圈内时，叠一圈醒目红脉冲环提示快抢回
+      if (bossDanger) {
+        var pulseR = lb.radius + 9 + Math.sin(state.elapsed * 22) * 2.5;
+        ctx.strokeStyle = '#E11D48';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // 绿色可吸回脉冲虚线圈 + 剩余时间弧
       var frac = clamp(lb.life / lb.maxLife, 0, 1);
-      ctx.strokeStyle = lb.life < 1.8 ? '#EF4444' : '#14B8A6';
+      ctx.strokeStyle = (bossDanger || lb.life < 1.8) ? '#EF4444' : '#14B8A6';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, lb.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
       ctx.stroke();
 
       ctx.rotate(lb.angle);
-      ctx.strokeStyle = '#1E1B18';
-      ctx.lineWidth = 2.4;
-
-      if (lb.partId === 'leftArm' || lb.partId === 'rightArm') {
-        // 掉在地上的钴蓝机械臂 + 亮白钳爪
-        ctx.fillStyle = '#2563EB';
-        drawRoundRect(-10, -4.5, 13, 9, 3);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#F8FAFC';
-        ctx.beginPath();
-        ctx.moveTo(3, -5); ctx.lineTo(12, -7); ctx.lineTo(10, -1.5);
-        ctx.lineTo(10, 1.5); ctx.lineTo(12, 7); ctx.lineTo(3, 5);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-      } else if (lb.partId === 'leftLeg' || lb.partId === 'rightLeg') {
-        // 掉在地上的深蓝灰履带腿 + 青蓝护脚
-        ctx.fillStyle = '#1E293B';
-        drawRoundRect(-10, -6, 20, 12, 4);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(-4, -4, 8, 8);
-      } else if (lb.partId === 'leftShoulder' || lb.partId === 'rightShoulder') {
-        // 青绿肩甲块
-        ctx.fillStyle = '#14B8A6';
-        drawRoundRect(-9, -6, 18, 12, 4);
-        ctx.fill(); ctx.stroke();
-      } else if (lb.partId === 'leftAntenna') {
-        // 冰蓝天线杆 + 深蓝顶球
-        ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(-2, -10, 4, 16);
-        ctx.strokeRect(-2, -10, 4, 16);
-        ctx.fillStyle = '#1E3A8A';
-        ctx.beginPath(); ctx.arc(0, -10, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (lb.partId === 'rightLight') {
-        // 探照灯筒
-        ctx.fillStyle = '#2563EB';
-        drawRoundRect(-7, -6, 14, 12, 3);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#E0F2FE';
-        ctx.beginPath(); ctx.arc(4, 0, 4, 0, Math.PI * 2); ctx.fill();
-      } else {
-        // 背甲罐 / 核心块
-        ctx.fillStyle = '#1E3A8A';
-        drawRoundRect(-9, -7, 18, 14, 4);
-        ctx.fill(); ctx.stroke();
-      }
+      drawMechaPartShape(lb.partId);
 
       ctx.restore();
       drawWeightTag(lb.x, lb.y - lb.radius - 9, lb.label, true, 10);
@@ -8648,25 +10187,43 @@
     var b = state.boss;
     if (!b) return;
     var barW = W - 76;
-    var barH = 18;
+    var barH = 12;
     var bx = 38;
-    var by = 26;
+    var labelY = 29;
+    var by = 41;
     var ratio = clamp(b.weight / b.maxWeight, 0, 1);
     var swallowRatio = clamp(state.player.bellyMax / b.maxWeight, 0, 1);
     var canEat = b.weight <= state.player.bellyMax;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 253, 249, 0.92)';
-    ctx.strokeStyle = '#9F1239';
-    ctx.lineWidth = 2;
-    drawRoundRect(bx, by, barW, barH, 9);
+    // 顶部整体轻底板，让上方文字与下方刻度条互不干扰且清晰可读
+    ctx.fillStyle = 'rgba(255, 253, 249, 0.90)';
+    ctx.strokeStyle = 'rgba(159, 18, 57, 0.25)';
+    ctx.lineWidth = 1.2;
+    drawRoundRect(bx - 8, 20, barW + 16, 38, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // 名字与重量文字放在血条上方，与刻度线完全分离
+    ctx.font = '800 11.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = canEat ? '#15803D' : '#3D2C2E';
+    var label = canEat
+      ? (b.name + ' 重 ' + Math.ceil(b.weight) + ' · 走近自动清肚一口吞!')
+      : (b.name + ' 重 ' + Math.ceil(b.weight) + '/' + b.maxWeight + (b.isEating ? ' · 抢吃中!' : ('（≤' + state.player.bellyMax + '可吞）')));
+    ctx.fillText(label, W * 0.5, labelY);
+
+    // 血条底槽与填充
+    ctx.fillStyle = 'rgba(255, 253, 249, 0.96)';
+    drawRoundRect(bx, by, barW, barH, 6);
     ctx.fill();
 
     ctx.fillStyle = canEat ? '#22C55E' : '#F43F5E';
-    drawRoundRect(bx + 2, by + 2, Math.max(6, (barW - 4) * ratio), barH - 4, 7);
+    drawRoundRect(bx + 2, by + 2, Math.max(5, (barW - 4) * ratio), barH - 4, 4);
     ctx.fill();
 
-    // 标出「1/3 停吃锁线」「2/3 锁线」与「可一口吞」重量阈值线
+    // 标出「1/3 停吃锁线」「2/3 锁线」与「可一口吞」重量阈值线（仅画在血条区域，不穿过文字）
     var mark13X = bx + 2 + (barW - 4) * (1 / 3);
     var mark23X = bx + 2 + (barW - 4) * (2 / 3);
     ctx.strokeStyle = b.passedOneThird ? '#16A34A' : '#4C0519';
@@ -8687,23 +10244,75 @@
     ctx.strokeStyle = '#15803D';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
+    ctx.moveTo(markX, by - 2.5);
+    ctx.lineTo(markX, by + barH + 2.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#9F1239';
+    ctx.lineWidth = 1.8;
+    drawRoundRect(bx, by, barW, barH, 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSnackRoomBar(W) {
+    if (state.phase !== 'combat' || state.roomType !== 'snack' || !state.snackRoom) return;
+    var sr = state.snackRoom;
+    var barW = W - 118;
+    var barH = 22;
+    var bx = 26;
+    var by = 26;
+    var maxScale = Math.max(sr.targetWeight * 1.25, sr.eatenWeight, 1);
+    var fillRatio = clamp(sr.eatenWeight / maxScale, 0, 1);
+    var lineRatio = clamp(sr.targetWeight / maxScale, 0.1, 0.92);
+
+    ctx.save();
+    // 左侧吃重进度条
+    ctx.fillStyle = 'rgba(255, 253, 249, 0.94)';
+    drawRoundRect(bx, by, barW, barH, 11);
+    ctx.fill();
+
+    ctx.fillStyle = sr.doubled ? '#10B981' : '#14B8A6';
+    if (fillRatio > 0.01) {
+      drawRoundRect(bx + 2, by + 2, Math.max(10, (barW - 4) * fillRatio), barH - 4, 9);
+      ctx.fill();
+    }
+
+    // 标出「双份奖励」达标线
+    var markX = bx + 2 + (barW - 4) * lineRatio;
+    ctx.strokeStyle = sr.doubled ? '#F59E0B' : '#B45309';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
     ctx.moveTo(markX, by - 3);
     ctx.lineTo(markX, by + barH + 3);
     ctx.stroke();
 
-    ctx.strokeStyle = '#9F1239';
+    ctx.strokeStyle = sr.doubled ? '#059669' : '#0F766E';
     ctx.lineWidth = 2;
-    drawRoundRect(bx, by, barW, barH, 9);
+    drawRoundRect(bx, by, barW, barH, 11);
     ctx.stroke();
 
-    ctx.font = '800 11px sans-serif';
+    ctx.font = '900 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#3D2C2E';
-    var label = canEat
-      ? ('BOSS 重量 ' + Math.ceil(b.weight) + ' · 走近自动清肚一口吞!')
-      : ('铁肚大王 重量 ' + Math.ceil(b.weight) + '/' + b.maxWeight + (b.isEating ? ' · 抢吃中!' : ('（≤' + state.player.bellyMax + '可吞）')));
-    ctx.fillText(label, W * 0.5, by + barH * 0.5);
+    ctx.fillStyle = '#1E293B';
+    var barLabel = sr.doubled
+      ? ('双份达成! 已吃 ' + Math.floor(sr.eatenWeight) + '/' + sr.targetWeight)
+      : ('零食房 · 已吃 ' + Math.floor(sr.eatenWeight) + '/' + sr.targetWeight + ' (过线双份)');
+    ctx.fillText(barLabel, bx + barW * 0.5, by + barH * 0.5 + 0.5);
+
+    // 右侧 15 秒倒计时胶囊
+    var tx = bx + barW + 8;
+    var tw = W - tx - 24;
+    var urgent = sr.timeLeft <= 3.0;
+    ctx.fillStyle = urgent ? '#FEF3C7' : '#ECFDF5';
+    ctx.strokeStyle = urgent ? '#D97706' : '#0D9488';
+    ctx.lineWidth = 2;
+    drawRoundRect(tx, by, tw, barH, 11);
+    ctx.fill(); ctx.stroke();
+    ctx.font = '900 12px sans-serif';
+    ctx.fillStyle = urgent ? '#B45309' : '#0F766E';
+    ctx.fillText('剩 ' + sr.timeLeft.toFixed(1) + 's', tx + tw * 0.5, by + barH * 0.5 + 0.5);
     ctx.restore();
   }
 
@@ -8727,13 +10336,39 @@
    * ========================================================================= */
   function updateHUD() {
     var p = state.player;
-    var isBoss = (state.phase === 'combat' && state.wave === 3);
-    if (state.phase === 'start_shape') stageBadgeEl.textContent = '选形状';
-    else if (state.phase === 'pick_item') stageBadgeEl.textContent = '选道具';
-    else if (state.phase === 'pick_shape') stageBadgeEl.textContent = '换形状';
-    else stageBadgeEl.textContent = isBoss ? 'BOSS战' : ('第 ' + state.wave + ' 波');
-    if (isBoss) stageBadgeEl.classList.add('boss');
-    else stageBadgeEl.classList.remove('boss');
+    var chCfg = getChapterConfig(state.chapter);
+    var isBoss = (state.roomType === 'boss' || state.roomIndex > chCfg.roomsBeforeBoss);
+    var isSnack = (state.phase === 'combat' && state.roomType === 'snack');
+    var roomsLeftToBoss = isBoss ? 0 : Math.max(1, chCfg.roomsBeforeBoss - state.roomIndex + 1);
+
+    if (state.phase === 'start_shape') {
+      stageBadgeEl.textContent = '第1章 · 选形状';
+      if (bossDistBadgeEl) {
+        bossDistBadgeEl.textContent = '距BOSS ' + chCfg.roomsBeforeBoss + '间';
+        bossDistBadgeEl.classList.remove('near');
+      }
+    } else if (isBoss) {
+      stageBadgeEl.textContent = '第' + state.chapter + '章 · BOSS';
+      if (bossDistBadgeEl) {
+        bossDistBadgeEl.textContent = state.phase === 'room_reward' ? '选通关道具' : ('重' + chCfg.bossWeight);
+        bossDistBadgeEl.classList.add('near');
+      }
+    } else {
+      var rTypeTxt = CONFIG.roomTypeNames[state.roomType] || '普通房';
+      var phaseSuffix = state.phase === 'pick_door' ? '选门' : (state.phase === 'room_reward' ? '领奖' : rTypeTxt);
+      stageBadgeEl.textContent = '第' + state.chapter + '章 ' + state.roomIndex + '/' + chCfg.roomsBeforeBoss + '间 · ' + phaseSuffix;
+      if (bossDistBadgeEl) {
+        if (state.phase === 'pick_door' && state.roomIndex >= chCfg.roomsBeforeBoss) {
+          bossDistBadgeEl.textContent = '下间BOSS';
+          bossDistBadgeEl.classList.add('near');
+        } else {
+          bossDistBadgeEl.textContent = '距BOSS ' + roomsLeftToBoss + '间';
+          bossDistBadgeEl.classList.toggle('near', roomsLeftToBoss <= 1);
+        }
+      }
+    }
+    stageBadgeEl.classList.toggle('boss', isBoss);
+    stageBadgeEl.classList.toggle('snack', isSnack);
 
     var pct = clamp((p.bellyWeight / p.bellyMax) * 100, 0, 100);
     bellyFillEl.style.width = pct + '%';
@@ -8984,7 +10619,11 @@
   }
 
   // 按钮绑定
-  document.getElementById('btnStart').addEventListener('click', function () {
+  btnContinueEl.addEventListener('click', function () {
+    ensureAudio();
+    continueSavedRun();
+  });
+  btnStartEl.addEventListener('click', function () {
     ensureAudio();
     startNewRun();
   });
@@ -8992,6 +10631,10 @@
     ensureAudio();
     startNewRun();
   });
+  document.getElementById('btnExit').addEventListener('click', function () {
+    exitToStartMenu();
+  });
+  refreshStartOverlayButtons();
   document.getElementById('btnSound').addEventListener('click', function () {
     soundEnabled = !soundEnabled;
     this.textContent = soundEnabled ? '声' : '静';
@@ -9064,7 +10707,7 @@
     if (modeBeforeLab === 'title') startNewRun();
     if (state.phase !== 'combat') {
       if (!state.player.bodyShape) state.player.bodyShape = 'chili';
-      setupWave(1);
+      enterRoom(state.chapter || 1, 1, 'normal', 'item', CONFIG.monsterOrder.slice(0, 3));
     }
     for (var i = 0; i < CONFIG.monsterOrder.length; i++) {
       spawnMonster(CONFIG.monsterOrder[i], 65 + i * 58, 155, false);
@@ -9076,19 +10719,38 @@
     if (modeBeforeLab === 'title') startNewRun();
     if (state.phase !== 'combat') {
       if (!state.player.bodyShape) state.player.bodyShape = 'chili';
-      setupWave(1);
+      enterRoom(state.chapter || 1, 1, 'normal', 'item', CONFIG.monsterOrder.slice(0, 3));
     }
     spawnMonster(randPick(CONFIG.monsterOrder), 210, 155, true);
     labOverlay.classList.remove('show');
     state.mode = 'playing';
   });
-  document.getElementById('labBoss').addEventListener('click', function () {
+  function labJumpRoom(ch, rIdx, rType) {
     startOverlay.classList.remove('show');
     endOverlay.classList.remove('show');
     labOverlay.classList.remove('show');
+    if (state.mode === 'title' || !state.player.bodyShape) {
+      startRunLog();
+      state = createFreshState();
+      state.player.bodyShape = 'chili';
+    }
     state.mode = 'playing';
-    if (!state.player.bodyShape) state.player.bodyShape = 'chili';
-    setupWave(3);
+    enterRoom(ch, rIdx, rType, 'item', pickDistinctMonsterIds(rType === 'big' ? 2 : 3, null));
+  }
+  document.getElementById('labBigRoom').addEventListener('click', function () {
+    labJumpRoom(state.chapter || 1, 2, 'big');
+  });
+  document.getElementById('labSnackRoom').addEventListener('click', function () {
+    labJumpRoom(state.chapter || 1, 2, 'snack');
+  });
+  document.getElementById('labBoss1').addEventListener('click', function () {
+    labJumpRoom(1, 3, 'boss');
+  });
+  document.getElementById('labBoss2').addEventListener('click', function () {
+    labJumpRoom(2, 4, 'boss');
+  });
+  document.getElementById('labBoss3').addEventListener('click', function () {
+    labJumpRoom(3, 4, 'boss');
   });
   document.getElementById('labRestart').addEventListener('click', function () {
     startNewRun();
@@ -9169,10 +10831,24 @@
     },
     getState: function () {
       var recipe = getBellyRecipe();
+      var chCfg = getChapterConfig(state.chapter);
+      var isBoss = (state.roomType === 'boss' || state.roomIndex > chCfg.roomsBeforeBoss);
       return {
         mode: state.mode,
         phase: state.phase,
-        wave: state.wave,
+        chapter: state.chapter,
+        roomIndex: state.roomIndex,
+        roomsBeforeBoss: chCfg.roomsBeforeBoss,
+        roomsLeftToBoss: isBoss ? 0 : Math.max(1, chCfg.roomsBeforeBoss - state.roomIndex + 1),
+        roomType: state.roomType,
+        roomReward: state.roomReward,
+        roomMonsterTypes: (state.roomMonsterTypes || []).slice(),
+        chapterSnackUsed: !!state.chapterSnackUsed,
+        subWaveIndex: state.subWaveIndex,
+        subWaveTotal: state.subWaveTotal,
+        pendingSpawnsCount: state.spawnTelegraphs ? state.spawnTelegraphs.length : 0,
+        bellyBonus: state.bellyBonus || 0,
+        hasSavedRun: !!loadSavedRun(),
         elapsed: round1(state.elapsed),
         player: {
           x: round1(state.player.x),
@@ -9204,13 +10880,44 @@
           isSingleBig: recipe.isSingleBig
         },
         pickups: state.fieldPickups.map(function (pk) {
-          return { kind: pk.kind, monsterId: pk.monsterId || null, itemId: pk.itemId || null, name: pk.name, x: round1(pk.x), y: round1(pk.y), pickupDelay: round1(pk.pickupDelay) };
+          return {
+            kind: pk.kind,
+            monsterId: pk.monsterId || null,
+            itemId: pk.itemId || null,
+            bellyGain: pk.bellyGain || 0,
+            name: pk.name,
+            x: round1(pk.x),
+            y: round1(pk.y),
+            pickupDelay: round1(pk.pickupDelay)
+          };
         }),
+        doors: (state.doors || []).map(function (d) {
+          return {
+            index: d.index,
+            x: d.x, y: d.y, w: d.w, h: d.h,
+            roomType: d.roomType,
+            monsterTypes: (d.monsterTypes || []).slice(),
+            rewardType: d.rewardType,
+            bossWeight: d.bossWeight || 0,
+            delay: round1(d.delay),
+            armed: !!d.armed
+          };
+        }),
+        rewardInfo: state.rewardInfo ? Object.assign({}, state.rewardInfo) : null,
+        snackRoom: state.snackRoom ? {
+          duration: state.snackRoom.duration,
+          timeLeft: round1(state.snackRoom.timeLeft),
+          eatenWeight: round1(state.snackRoom.eatenWeight),
+          targetWeight: state.snackRoom.targetWeight,
+          doubled: !!state.snackRoom.doubled,
+          refillCount: state.snackRoom.refillCount
+        } : null,
         skipGate: state.skipGate ? { x: state.skipGate.x, y: state.skipGate.y, w: state.skipGate.w, h: state.skipGate.h, delay: round1(state.skipGate.delay) } : null,
         counts: {
           props: state.props.length,
           limbs: state.limbs.length,
           monsters: state.monsters.length,
+          spawnTelegraphs: state.spawnTelegraphs ? state.spawnTelegraphs.length : 0,
           playerProjs: state.playerProjs.length,
           enemyProjs: state.enemyProjs.length,
           hazards: state.hazards.length,
@@ -9218,12 +10925,47 @@
           slimeEmitters: state.slimeEmitters.length,
           beams: state.beams.length
         },
+        monsters: state.monsters.map(function (m) {
+          return {
+            uid: m.uid, monsterId: m.monsterId, isBig: !!m.isBig,
+            weight: round1(m.weight), x: round1(m.x), y: round1(m.y),
+            radius: round1(m.radius), clusterId: m.clusterId || 0, subWave: m.subWave || 0
+          };
+        }),
+        spawnTelegraphs: (state.spawnTelegraphs || []).map(function (tg) {
+          return {
+            monsterId: tg.monsterId, isBig: !!tg.isBig,
+            x: round1(tg.x), y: round1(tg.y),
+            clusterX: round1(tg.clusterX), clusterY: round1(tg.clusterY),
+            clusterId: tg.clusterId, subWave: tg.subWave,
+            timer: round1(tg.timer)
+          };
+        }),
         limbs: state.limbs.map(function (lb) {
-          return { partId: lb.partId, label: lb.label, weight: lb.weight, x: round1(lb.x), y: round1(lb.y), life: round1(lb.life) };
+          return {
+            partId: lb.partId,
+            label: lb.label,
+            weight: lb.weight,
+            x: round1(lb.x),
+            y: round1(lb.y),
+            life: round1(lb.life),
+            pickupDelay: round1(lb.pickupDelay),
+            beingPulled: !!lb.beingPulled
+          };
+        }),
+        bossEatFx: state.bossEatFx.map(function (fx) {
+          return {
+            kind: fx.kind || 'prop',
+            partId: fx.partId || null,
+            label: fx.label || null,
+            timer: round1(fx.timer),
+            duration: round1(fx.duration)
+          };
         }),
         boss: state.boss ? {
           x: round1(state.boss.x),
           y: round1(state.boss.y),
+          name: state.boss.name,
           weight: state.boss.weight,
           maxWeight: state.boss.maxWeight,
           eatCap: round1(state.boss.eatCap),
@@ -9238,6 +10980,7 @@
         bossSwallowing: !!state.bossSwallowAnim,
         items: Object.assign({}, state.items),
         stats: Object.assign({}, state.stats),
+        roomRecords: cloneRoomRecords(state.roomRecords),
         targetUid: state.targetUid,
         aimKind: state.aimKind,
         targetName: (function () {
@@ -9354,7 +11097,7 @@
       labOverlay.classList.remove('show');
       state.mode = 'playing';
       if (!state.player.bodyShape) state.player.bodyShape = 'chili';
-      if (!state.boss) setupWave(3);
+      if (!state.boss) enterRoom(state.chapter || 1, getChapterConfig(state.chapter || 1).roomsBeforeBoss + 1, 'boss', 'boss_item', []);
       state.monsters = [];
       state.enemyProjs = [];
       state.boss.weight = 8;
@@ -9378,7 +11121,9 @@
       state = createFreshState();
       state.mode = 'playing';
       state.phase = 'combat';
-      state.wave = 3;
+      state.chapter = 2;
+      state.roomIndex = 4;
+      state.roomType = 'boss';
       state.graceTimer = 999;
       state.props = [];
       state.monsters = [];
@@ -9386,7 +11131,7 @@
       state.player.x = 210;
       state.player.y = 405;
       state.player.facingAngle = -Math.PI / 2;
-      spawnBoss();
+      spawnBoss(520, '铁肚大王·二型');
       state.boss.x = 210;
       state.boss.y = 145;
       state.boss.chargeCooldown = 0.25;
@@ -9400,7 +11145,9 @@
       state = createFreshState();
       state.mode = 'playing';
       state.phase = 'combat';
-      state.wave = 3;
+      state.chapter = 1;
+      state.roomIndex = 3;
+      state.roomType = 'boss';
       state.graceTimer = 999;
       state.player.bodyShape = 'chili';
       state.player.x = 210;
@@ -9412,6 +11159,46 @@
         m.spitTimer = 99; m.aiTimer = 99;
       }
       state.hudDirty = true;
+    },
+    jumpToRoom: function (chapter, roomIndex, options) {
+      options = options || {};
+      var ch = clamp(parseInt(chapter, 10) || 1, 1, CONFIG.chapters.length);
+      var chCfg = getChapterConfig(ch);
+      var rIdx = clamp(parseInt(roomIndex, 10) || 1, 1, chCfg.roomsBeforeBoss + 1);
+      var isBoss = rIdx > chCfg.roomsBeforeBoss || options.roomType === 'boss';
+      var rType = isBoss ? 'boss' : (options.roomType || (rIdx === 1 ? 'normal' : 'normal'));
+      startOverlay.classList.remove('show');
+      endOverlay.classList.remove('show');
+      labOverlay.classList.remove('show');
+      logOverlay.classList.remove('show');
+      if (!options.keepInventory || !state.player.bodyShape) {
+        var prevShape = state.player.bodyShape;
+        var prevItems = Object.assign({}, state.items);
+        var prevBellyBonus = state.bellyBonus || 0;
+        var prevBodyWeight = state.player.bodyWeight;
+        var prevParts = clonePartsMap(state.player.parts);
+        startRunLog();
+        state = createFreshState();
+        if (options.keepInventory) {
+          state.player.bodyShape = options.bodyShape || prevShape || 'chili';
+          state.items = prevItems;
+          state.bellyBonus = prevBellyBonus;
+          state.player.bodyWeight = prevBodyWeight;
+          state.player.parts = prevParts;
+        } else {
+          state.player.bodyShape = options.bodyShape || 'chili';
+        }
+      } else if (options.bodyShape) {
+        state.player.bodyShape = options.bodyShape;
+      }
+      state.mode = 'playing';
+      recomputeBelly();
+      enterRoom(ch, rIdx, rType, options.rewardType || null, options.monsterTypes || null, {
+        skipSave: !!options.skipSave,
+        preserveChapterSnackFlag: !!options.preserveChapterSnackFlag
+      });
+      updateHUD();
+      return window.__GAME_DEBUG__.getState();
     },
     grantItemForTest: function (id) {
       grantItem(id);
@@ -9429,8 +11216,10 @@
       spawnEnemyProj(x, y, ang, spd, mid, 1);
     },
     forceWaveClear: function () {
+      state.subWaveIndex = state.subWaveTotal;
+      state.spawnTelegraphs = [];
       state.monsters = [];
-      state.waveClearTimer = 0.54;
+      state.roomClearTimer = 0.44;
     }
   };
 })();
